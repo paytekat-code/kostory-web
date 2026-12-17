@@ -6,7 +6,6 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
 const loginPanel = document.querySelector("#login-panel");
 const dashboardPanel = document.querySelector("#dashboard-panel");
@@ -173,6 +172,10 @@ document.querySelector("#whatsapp-btn").addEventListener("click", () => {
   window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
 });
 document.querySelector("#pdf-btn").addEventListener("click", createBookingPdf);
+document.querySelector("#invoice-btn").addEventListener("click", () => {
+  if (!selectedBooking) return;
+  window.open(`invoice.html?id=${encodeURIComponent(selectedBooking.id)}`, "_blank");
+});
 
 async function createBookingPdf() {
   if (!selectedBooking) return;
@@ -217,19 +220,15 @@ async function createBookingPdf() {
   line(`Waktu persetujuan: ${b.consent?.acceptedAtClient ? new Date(b.consent.acceptedAtClient).toLocaleString("id-ID") : "-"}`, 8, false, 7);
   y += 4; pdf.setDrawColor(210,220,214); pdf.line(left,y,width+left,y); y += 8;
   line("Dokumen ini merupakan ringkasan pengajuan booking. Konfirmasi ketersediaan kamar dan keputusan penerimaan booking tetap dilakukan oleh admin Kostory.", 8, false, 5);
-  const blob = pdf.output("blob");
   const safeName = (p.name || "calon-penghuni").replace(/[^a-z0-9-_]/gi,"-");
   const filename = `Kostory-Booking-${safeName}-${b.id.slice(0,8)}.pdf`;
   pdf.save(filename);
   try {
-    const storageRef = ref(storage, `booking-pdf/${b.id}/${filename}`);
-    await uploadBytes(storageRef, blob, { contentType:"application/pdf" });
-    const url = await getDownloadURL(storageRef);
-    await updateDoc(doc(db, "bookings", b.id), { pdfUrl:url, pdfGeneratedAt:serverTimestamp() });
-    error.textContent = "PDF berhasil dibuat, diunduh, dan disimpan di Firebase Storage. Lampirkan file PDF secara manual saat mengirim WhatsApp.";
+    await updateDoc(doc(db, "bookings", b.id), { pdfGeneratedAt:serverTimestamp() });
+    error.textContent = "PDF berhasil dibuat dan diunduh. Lampirkan file PDF secara manual saat mengirim WhatsApp.";
   } catch (e) {
     console.error(e);
-    error.textContent = "PDF sudah diunduh, tetapi gagal diunggah ke Storage. Periksa Storage Rules.";
+    error.textContent = "PDF berhasil diunduh, tetapi waktu pembuatan PDF gagal dicatat di Firestore.";
   }
 }
 function formatDate(value) {
