@@ -45,6 +45,10 @@
             <input name="name" autocomplete="name" required maxlength="100" placeholder="Nama sesuai identitas">
           </label>
           <label class="field">
+            <span>Tanggal lahir <b>*</b></span>
+            <input name="birthDate" type="date" autocomplete="bday" required>
+          </label>
+          <label class="field">
             <span>Nomor telepon / WhatsApp <b>*</b></span>
             <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="08xxxxxxxxxx">
           </label>
@@ -53,8 +57,20 @@
             <textarea name="address" autocomplete="street-address" required rows="3" maxlength="500" placeholder="Alamat lengkap saat ini"></textarea>
           </label>
           <label class="field">
-            <span>Perusahaan / Instansi</span>
-            <input name="company" autocomplete="organization" maxlength="120" placeholder="Nama perusahaan (opsional)">
+            <span>Pekerjaan <b>*</b></span>
+            <select name="occupation" required>
+              <option value="">Pilih pekerjaan</option>
+              <option>ASN</option>
+              <option>Polisi / Tentara</option>
+              <option>Pegawai Swasta</option>
+              <option>Wiraswasta</option>
+              <option>Pelajar / Mahasiswa</option>
+              <option>Lainnya</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Perusahaan / Instansi / Sekolah / Universitas <b>*</b></span>
+            <input name="company" autocomplete="organization" required maxlength="150" placeholder="Nama tempat bekerja atau belajar">
           </label>
         </section>
 
