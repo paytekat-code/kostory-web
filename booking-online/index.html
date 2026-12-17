@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <title>Booking Online | Kostory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="booking-page">
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Kostory">
+      <span class="brand-mark">K</span><span>KOSTORY</span>
+    </a>
+    <span class="header-caption">ONLINE BOOKING</span>
+  </header>
+
+  <main class="booking-shell">
+    <section class="intro">
+      <p class="eyebrow">WHEN STORIES FIND A HOME</p>
+      <h1>Temukan tempat<br>pulang berikutnya.</h1>
+      <p class="intro-copy">Lengkapi formulir berikut untuk mengajukan booking kamar di Kostory.</p>
+    </section>
+
+    <section class="form-card">
+      <div class="step-heading">
+        <div>
+          <p class="eyebrow" id="step-kicker">LANGKAH 01</p>
+          <h2 id="step-title">Identitas</h2>
+        </div>
+        <span class="step-count" id="step-count">1 / 4</span>
+      </div>
+      <div class="progress-track" aria-label="Progress booking">
+        <span class="progress-fill" id="progress-fill"></span>
+      </div>
+
+      <form id="booking-form" novalidate>
+        <section class="form-step active" data-step="1">
+          <p class="section-help">Masukkan identitas calon penghuni.</p>
+          <label class="field">
+            <span>Nama lengkap <b>*</b></span>
+            <input name="name" autocomplete="name" required maxlength="100" placeholder="Nama sesuai identitas">
+          </label>
+          <label class="field">
+            <span>Nomor telepon / WhatsApp <b>*</b></span>
+            <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="08xxxxxxxxxx">
+          </label>
+          <label class="field">
+            <span>Alamat domisili <b>*</b></span>
+            <textarea name="address" autocomplete="street-address" required rows="3" maxlength="500" placeholder="Alamat lengkap saat ini"></textarea>
+          </label>
+          <label class="field">
+            <span>Perusahaan / Instansi</span>
+            <input name="company" autocomplete="organization" maxlength="120" placeholder="Nama perusahaan (opsional)">
+          </label>
+        </section>
+
+        <section class="form-step" data-step="2" hidden>
+          <p class="section-help">Pilih lokasi dan kebutuhan kamar.</p>
+          <label class="field">
+            <span>Lokasi Kostory <b>*</b></span>
+            <select name="branch" required>
+              <option value="">Pilih lokasi kost</option>
+              <option>Mekar</option><option>Mitra</option><option>Satria</option>
+              <option>Mitraya</option><option>Ecokost</option><option>Bukit</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tipe kamar <b>*</b></span>
+            <select name="roomType" required>
+              <option value="">Pilih tipe kamar</option>
+              <option>Single</option><option>Twin</option><option>Double</option><option>Family</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Durasi kamar <b>*</b></span>
+            <select name="duration" required>
+              <option value="">Pilih durasi</option>
+              <option>Harian</option><option>Mingguan</option><option>Bulanan</option><option>Tahunan</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tanggal check-in <b>*</b></span>
+            <input name="checkIn" type="date" required>
+          </label>
+          <label class="field">
+            <span>Kendaraan</span>
+            <select name="vehicle">
+              <option>Tidak ada</option><option>Sepeda Motor</option><option>Mobil</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Teman sekamar</span>
+            <select name="roommate">
+              <option>Tidak ada</option><option>Suami</option><option>Istri</option>
+              <option>Orangtua</option><option>Anak</option><option>Adik</option><option>Kakak</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="form-step" data-step="3" hidden>
+          <p class="section-help">Kontak keluarga yang dapat dihubungi dalam keadaan darurat.</p>
+          <label class="field">
+            <span>Nama keluarga <b>*</b></span>
+            <input name="familyName" required maxlength="100" placeholder="Nama lengkap keluarga">
+          </label>
+          <label class="field">
+            <span>Hubungan keluarga <b>*</b></span>
+            <select name="familyRelation" required>
+              <option value="">Pilih hubungan</option>
+              <option>Ayah</option><option>Ibu</option><option>Suami</option><option>Istri</option>
+              <option>Anak</option><option>Saudara</option><option>Kerabat</option><option>Lainnya</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Nomor telepon keluarga <b>*</b></span>
+            <input name="familyPhone" type="tel" inputmode="tel" required maxlength="20" placeholder="08xxxxxxxxxx">
+          </label>
+          <label class="field">
+            <span>Alamat keluarga</span>
+            <textarea name="familyAddress" rows="3" maxlength="500" placeholder="Alamat keluarga (opsional)"></textarea>
+          </label>
+        </section>
+
+        <section class="form-step" data-step="4" hidden>
+          <p class="section-help">Baca dan setujui kedua ketentuan sebelum mengirim pengajuan booking.</p>
+          <div class="terms-card">
+            <div class="terms-title">
+              <span class="terms-icon">01</span>
+              <div><strong>Syarat dan Ketentuan Booking</strong><small>Persetujuan pengajuan booking</small></div>
+            </div>
+            <div class="terms-copy" id="booking-terms-copy">
+              Dengan mengajukan booking, calon penghuni menyatakan bahwa seluruh data yang diberikan adalah benar. Pengajuan booking akan diproses oleh admin Kostory dan belum merupakan konfirmasi kamar tersedia atau persetujuan akhir. Booking dinyatakan diterima setelah memperoleh konfirmasi resmi dari admin Kostory.
+            </div>
+            <label class="check-row">
+              <input type="checkbox" name="bookingTermsAccepted" required>
+              <span>Saya telah membaca dan menyetujui seluruh Syarat dan Ketentuan Booking Kostory.</span>
+            </label>
+          </div>
+          <div class="terms-card">
+            <div class="terms-title">
+              <span class="terms-icon">02</span>
+              <div><strong>Peraturan Tinggal di Kostory</strong><small>Persetujuan peraturan penghuni</small></div>
+            </div>
+            <div class="terms-copy" id="residence-rules-copy">
+              Saya bersedia membaca, memahami, dan mematuhi seluruh peraturan tinggal yang berlaku di Kostory, termasuk ketentuan keamanan, ketertiban, penggunaan fasilitas, tamu, dan kewajiban penghuni. Peraturan lengkap akan disampaikan oleh admin Kostory.
+            </div>
+            <label class="check-row">
+              <input type="checkbox" name="residenceRulesAccepted" required>
+              <span>Saya telah membaca dan menyetujui seluruh Peraturan Tinggal di Kostory.</span>
+            </label>
+          </div>
+          <div class="notice">
+            <strong>Perhatian</strong>
+            <p>Setelah data berhasil disimpan, WhatsApp akan terbuka dengan pesan pengajuan booking. Tekan tombol Kirim di WhatsApp untuk mengirim pesan kepada admin.</p>
+          </div>
+        </section>
+
+        <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="prev-btn" hidden>Kembali</button>
+          <button type="button" class="btn btn-primary" id="next-btn">Lanjutkan <span aria-hidden="true">→</span></button>
+          <button type="submit" class="btn btn-primary" id="submit-btn" hidden>
+            <span class="btn-label">Kirim Booking via WhatsApp</span><span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <p class="privacy-note">Data pengajuan digunakan untuk keperluan administrasi booking Kostory.</p>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer">© <span id="year"></span> Kostory · When Stories Find a Home</footer>
+  <script type="module" src="js/booking.js"></script>
+</body>
+</html>
