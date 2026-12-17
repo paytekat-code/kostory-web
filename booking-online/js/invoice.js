@@ -65,7 +65,7 @@ async function createInvoicePdf(){
   pdf.setTextColor(0,0,0);pdf.setFont("helvetica","bold");pdf.setFontSize(24);
   pdf.setFillColor(235,177,55);pdf.circle(44,26,12,"F");pdf.setTextColor(0,0,0);pdf.text("Kostory",L+2,32);
   pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.text("WHERE STORIES FIND HOME",L+2,39);
-  pdf.setFontSize(9);pdf.text(["Kostory Palembang","Jl. H Sanusi Lr. Mekar 1 No.888","Sukabangun - Sukarami","Kota Palembang","0813-8321-0009","kostory888@gmail.com"],R,12,{align:"right"});
+  pdf.setFontSize(9);pdf.text(["Kostory Palembang","Jl. H Sanusi Lr. Mekar 1 No.888","Sukabangun - Sukarami","Kota Palembang","0813-1566-168","kostory888@gmail.com"],R,12,{align:"right"});
   pdf.setDrawColor(0);pdf.setLineWidth(.35);pdf.line(L,48,R,48);
   pdf.rect(128,54,67,18);pdf.setFontSize(10);pdf.setFont("helvetica","bold");pdf.text(`Faktur # ${invoiceNo}`,132,60);pdf.text("Tanggal Faktur",132,66);pdf.text("Jatuh Tempo",132,71);pdf.setFont("helvetica","normal");pdf.text(dateLong(v.invoiceDate),159,66);pdf.text(dateLong(v.due),159,71);
   pdf.rect(L,82,W,25);pdf.setFont("helvetica","bold");pdf.setFontSize(11);pdf.text("DITAGIH KEPADA",L+4,89);pdf.setFont("helvetica","normal");pdf.setFontSize(10);
