@@ -21,7 +21,7 @@ export const db = getFirestore(app);
 
 // Nomor admin pusat dalam format internasional tanpa + atau spasi.
 // Contoh Indonesia: 62812xxxxxxx
-export const ADMIN_WHATSAPP = "6281315661688";
+export const ADMIN_WHATSAPP = "628131566168";
 
 // Isi teks ketentuan resmi Kostory sebelum aplikasi dipublikasikan.
 // Teks ini tampil pada formulir dan dicantumkan di PDF admin.
