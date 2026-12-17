@@ -179,6 +179,12 @@ document.querySelector("#whatsapp-btn").addEventListener("click", () => {
 
 document.querySelector("#pdf-btn").addEventListener("click", createBookingPdf);
 
+// Buka halaman invoice untuk booking yang sedang dipilih.
+document.querySelector("#invoice-btn").addEventListener("click", () => {
+  if (!selectedBooking) return;
+  window.location.href = `invoice.html?id=${encodeURIComponent(selectedBooking.id)}`;
+});
+
 async function createBookingPdf() {
   if (!selectedBooking) return;
   const error = document.querySelector("#detail-error");
