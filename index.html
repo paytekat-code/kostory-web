@@ -4,174 +4,76 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#173f35">
-  <title>Booking Online | Kostory</title>
+  <meta name="description" content="Kostory — When Stories Find a Home. Temukan tempat tinggal nyaman dan booking online.">
+  <title>Kostory — When Stories Find a Home</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <style>
+    :root{--green:#173f35;--green2:#245648;--gold:#efb544;--cream:#f7f5ef;--ink:#17231e;--muted:#758079}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:"DM Sans",sans-serif;color:var(--ink)}
+    body{min-height:100svh;background:var(--cream);display:grid;place-items:center;padding:18px}
+    .screen{position:relative;isolation:isolate;overflow:hidden;width:min(100%,430px);min-height:min(860px,calc(100svh - 36px));border-radius:30px;background:var(--green);color:#fff;display:flex;flex-direction:column;padding:30px 26px 24px;box-shadow:0 24px 70px #152c2426}
+    .screen:before{content:"";position:absolute;z-index:-1;width:360px;height:360px;border-radius:50%;background:#ffffff08;right:-170px;top:90px}
+    .screen:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;border-radius:50%;border:1px solid #ffffff16;right:-105px;top:210px}
+    header{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+    .mark{width:39px;height:39px;border-radius:50%;background:var(--gold);color:#171a16;display:grid;place-items:center;font-family:Georgia,serif;font-weight:700;font-size:25px}
+    .wordmark{font:800 18px Manrope,sans-serif;letter-spacing:2.4px}
+    .city{font-size:10px;letter-spacing:1.5px;color:#d3ddd6;text-transform:uppercase}
+    main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:54px 0 38px}
+    .eyebrow{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 20px}
+    h1{font:800 clamp(43px,12vw,58px)/1.04 Manrope,sans-serif;letter-spacing:-2.8px;margin:0;max-width:350px}
+    h1 span{color:var(--gold)}
+    .desc{font-size:15px;line-height:1.7;color:#d6e0d9;max-width:290px;margin:22px 0 30px}
+    .booking{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;background:var(--gold);color:#1d281f;padding:17px 19px;border-radius:14px;font-weight:700;font-size:15px;box-shadow:0 9px 24px #0c241b55;transition:transform .2s}
+    .booking:active{transform:scale(.98)}
+    .arrow{font-size:21px;line-height:1}
+    .social{display:flex;gap:10px;margin-top:14px}
+    .social a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #ffffff35;color:#fff;text-decoration:none;padding:13px 8px;border-radius:12px;font-size:12px;font-weight:600}
+    .social a:hover{background:#ffffff12}
+    .social svg{width:17px;height:17px;fill:currentColor}
+    footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff28;padding-top:17px;color:#c2d0c8;font-size:10px;letter-spacing:.7px}
+    .tagline{font:500 9px Manrope,sans-serif;letter-spacing:1.3px;text-transform:uppercase}
+    @media(min-width:600px){body{padding:32px}.screen{min-height:820px}}
+    @media(max-height:650px){.screen{min-height:0}main{padding:35px 0 25px}h1{font-size:43px}.desc{margin:15px 0 20px}}
+  </style>
 </head>
-<body class="booking-page">
-  <header class="site-header">
-    <a class="brand" href="index.html" aria-label="Kostory">
-      <span class="brand-mark">K</span><span>KOSTORY</span>
-    </a>
-    <span class="header-caption">ONLINE BOOKING</span>
-  </header>
+<body>
+  <div class="screen">
+    <header>
+      <a class="brand" href="/" aria-label="Kostory">
+        <span class="mark">K</span><span class="wordmark">KOSTORY</span>
+      </a>
+      <span class="city">Palembang · Indonesia</span>
+    </header>
 
-  <main class="booking-shell">
-    <section class="intro">
-      <p class="eyebrow">WHEN STORIES FIND A HOME</p>
-      <h1>Temukan tempat<br>pulang berikutnya.</h1>
-      <p class="intro-copy">Lengkapi formulir berikut untuk mengajukan booking kamar di Kostory.</p>
-    </section>
+    <main>
+      <p class="eyebrow">A place to belong</p>
+      <h1>Find your<br><span>place.</span><br>Make it<br>your story.</h1>
+      <p class="desc">Temukan ruang nyaman untuk tinggal, tumbuh, dan memulai cerita baru bersama Kostory.</p>
 
-    <section class="form-card">
-      <div class="step-heading">
-        <div>
-          <p class="eyebrow" id="step-kicker">LANGKAH 01</p>
-          <h2 id="step-title">Identitas</h2>
-        </div>
-        <span class="step-count" id="step-count">1 / 4</span>
-      </div>
-      <div class="progress-track" aria-label="Progress booking">
-        <span class="progress-fill" id="progress-fill"></span>
-      </div>
+      <a class="booking" href="/booking-online/">
+        <span>Booking sekarang</span><span class="arrow" aria-hidden="true">↗</span>
+      </a>
 
-      <form id="booking-form" novalidate>
-        <section class="form-step active" data-step="1">
-          <p class="section-help">Masukkan identitas calon penghuni.</p>
-          <label class="field">
-            <span>Nama lengkap <b>*</b></span>
-            <input name="name" autocomplete="name" required maxlength="100" placeholder="Nama sesuai identitas">
-          </label>
-          <label class="field">
-            <span>Nomor telepon / WhatsApp <b>*</b></span>
-            <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="08xxxxxxxxxx">
-          </label>
-          <label class="field">
-            <span>Alamat domisili <b>*</b></span>
-            <textarea name="address" autocomplete="street-address" required rows="3" maxlength="500" placeholder="Alamat lengkap saat ini"></textarea>
-          </label>
-          <label class="field">
-            <span>Perusahaan / Instansi</span>
-            <input name="company" autocomplete="organization" maxlength="120" placeholder="Nama perusahaan (opsional)">
-          </label>
-        </section>
+      <nav class="social" aria-label="Media sosial Kostory">
+        <a href="https://www.tiktok.com/@thekostory" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 7.2a6.7 6.7 0 0 1-4.1-1.4v8.1a6.1 6.1 0 1 1-5.3-6v3.2a2.9 2.9 0 1 0 2.1 2.8V2.5h3.2c.2 2 1.8 3.7 4.1 3.9v.8z"/></svg>
+          TikTok
+        </a>
+        <a href="https://www.instagram.com/thekostory/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.2-3.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg>
+          Instagram
+        </a>
+      </nav>
+    </main>
 
-        <section class="form-step" data-step="2" hidden>
-          <p class="section-help">Pilih lokasi dan kebutuhan kamar.</p>
-          <label class="field">
-            <span>Lokasi Kostory <b>*</b></span>
-            <select name="branch" required>
-              <option value="">Pilih lokasi kost</option>
-              <option>Mekar</option><option>Mitra</option><option>Satria</option>
-              <option>Mitraya</option><option>Ecokost</option><option>Bukit</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Tipe kamar <b>*</b></span>
-            <select name="roomType" required>
-              <option value="">Pilih tipe kamar</option>
-              <option>Single</option><option>Twin</option><option>Double</option><option>Family</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Durasi kamar <b>*</b></span>
-            <select name="duration" required>
-              <option value="">Pilih durasi</option>
-              <option>Harian</option><option>Mingguan</option><option>Bulanan</option><option>Tahunan</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Tanggal check-in <b>*</b></span>
-            <input name="checkIn" type="date" required>
-          </label>
-          <label class="field">
-            <span>Kendaraan</span>
-            <select name="vehicle">
-              <option>Tidak ada</option><option>Sepeda Motor</option><option>Mobil</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Teman sekamar</span>
-            <select name="roommate">
-              <option>Tidak ada</option><option>Suami</option><option>Istri</option>
-              <option>Orangtua</option><option>Anak</option><option>Adik</option><option>Kakak</option>
-            </select>
-          </label>
-        </section>
-
-        <section class="form-step" data-step="3" hidden>
-          <p class="section-help">Kontak keluarga yang dapat dihubungi dalam keadaan darurat.</p>
-          <label class="field">
-            <span>Nama keluarga <b>*</b></span>
-            <input name="familyName" required maxlength="100" placeholder="Nama lengkap keluarga">
-          </label>
-          <label class="field">
-            <span>Hubungan keluarga <b>*</b></span>
-            <select name="familyRelation" required>
-              <option value="">Pilih hubungan</option>
-              <option>Ayah</option><option>Ibu</option><option>Suami</option><option>Istri</option>
-              <option>Anak</option><option>Saudara</option><option>Kerabat</option><option>Lainnya</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Nomor telepon keluarga <b>*</b></span>
-            <input name="familyPhone" type="tel" inputmode="tel" required maxlength="20" placeholder="08xxxxxxxxxx">
-          </label>
-          <label class="field">
-            <span>Alamat keluarga</span>
-            <textarea name="familyAddress" rows="3" maxlength="500" placeholder="Alamat keluarga (opsional)"></textarea>
-          </label>
-        </section>
-
-        <section class="form-step" data-step="4" hidden>
-          <p class="section-help">Baca dan setujui kedua ketentuan sebelum mengirim pengajuan booking.</p>
-          <div class="terms-card">
-            <div class="terms-title">
-              <span class="terms-icon">01</span>
-              <div><strong>Syarat dan Ketentuan Booking</strong><small>Persetujuan pengajuan booking</small></div>
-            </div>
-            <div class="terms-copy" id="booking-terms-copy">
-              Dengan mengajukan booking, calon penghuni menyatakan bahwa seluruh data yang diberikan adalah benar. Pengajuan booking akan diproses oleh admin Kostory dan belum merupakan konfirmasi kamar tersedia atau persetujuan akhir. Booking dinyatakan diterima setelah memperoleh konfirmasi resmi dari admin Kostory.
-            </div>
-            <label class="check-row">
-              <input type="checkbox" name="bookingTermsAccepted" required>
-              <span>Saya telah membaca dan menyetujui seluruh Syarat dan Ketentuan Booking Kostory.</span>
-            </label>
-          </div>
-          <div class="terms-card">
-            <div class="terms-title">
-              <span class="terms-icon">02</span>
-              <div><strong>Peraturan Tinggal di Kostory</strong><small>Persetujuan peraturan penghuni</small></div>
-            </div>
-            <div class="terms-copy" id="residence-rules-copy">
-              Saya bersedia membaca, memahami, dan mematuhi seluruh peraturan tinggal yang berlaku di Kostory, termasuk ketentuan keamanan, ketertiban, penggunaan fasilitas, tamu, dan kewajiban penghuni. Peraturan lengkap akan disampaikan oleh admin Kostory.
-            </div>
-            <label class="check-row">
-              <input type="checkbox" name="residenceRulesAccepted" required>
-              <span>Saya telah membaca dan menyetujui seluruh Peraturan Tinggal di Kostory.</span>
-            </label>
-          </div>
-          <div class="notice">
-            <strong>Perhatian</strong>
-            <p>Setelah data berhasil disimpan, WhatsApp akan terbuka dengan pesan pengajuan booking. Tekan tombol Kirim di WhatsApp untuk mengirim pesan kepada admin.</p>
-          </div>
-        </section>
-
-        <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
-        <div class="form-actions">
-          <button type="button" class="btn btn-secondary" id="prev-btn" hidden>Kembali</button>
-          <button type="button" class="btn btn-primary" id="next-btn">Lanjutkan <span aria-hidden="true">→</span></button>
-          <button type="submit" class="btn btn-primary" id="submit-btn" hidden>
-            <span class="btn-label">Kirim Booking via WhatsApp</span><span aria-hidden="true">↗</span>
-          </button>
-        </div>
-        <p class="privacy-note">Data pengajuan digunakan untuk keperluan administrasi booking Kostory.</p>
-      </form>
-    </section>
-  </main>
-  <footer class="site-footer">© <span id="year"></span> Kostory · When Stories Find a Home</footer>
-  <script type="module" src="js/booking.js"></script>
+    <footer>
+      <span class="tagline">When Stories Find a Home</span>
+      <span>kostory.id</span>
+    </footer>
+  </div>
 </body>
 </html>
