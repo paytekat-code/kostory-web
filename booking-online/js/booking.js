@@ -18,7 +18,9 @@ document.querySelector("#booking-terms-copy").textContent = BOOKING_TERMS;
 document.querySelector("#residence-rules-copy").textContent = RESIDENCE_RULES;
 const dateInput = form.elements.checkIn;
 const today = new Date();
-dateInput.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const todayLocal = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+dateInput.min = todayLocal;
+form.elements.birthDate.max = todayLocal;
 
 const stepTitles = ["Identitas", "Informasi Kost", "Kontak Keluarga", "Persetujuan"];
 function showStep(step) {
@@ -67,7 +69,7 @@ function value(name) { return (form.elements[name]?.value || "").trim(); }
 function collectBookingData() {
   return {
     personalInfo: {
-      name: value("name"), phone: value("phone"), address: value("address"), company: value("company")
+      name: value("name"), birthDate: value("birthDate"), phone: value("phone"), address: value("address"), occupation: value("occupation"), company: value("company")
     },
     kostInfo: {
       branch: value("branch"), roomType: value("roomType"), duration: value("duration"),
@@ -94,7 +96,7 @@ function formatDate(dateString) {
 }
 function whatsappMessage(data, bookingId) {
   const p = data.personalInfo, k = data.kostInfo;
-  return `Halo admin Kostory,\n\nPerkenalkan saya ${p.name}, saya telah mengajukan Booking online untuk KOST ${k.duration.toUpperCase()} dan rencana akan check-in tanggal ${formatDate(k.checkIn)}, di KOSTORY ${k.branch.toUpperCase()}.\n\nSaya menyetujui seluruh syarat dan ketentuan booking di Kostory dan bersedia mematuhi semua peraturan tinggal di Kostory.\n\nNomor pengajuan: ${bookingId}\n\nTerima kasih.`;
+  return `Halo admin Kostory,\n\nPerkenalkan saya ${p.name}, saya telah mengajukan Booking online untuk KOST ${k.duration.toUpperCase()} dan rencana akan check-in tanggal ${formatDate(k.checkIn)}, di KOSTORY ${k.branch.toUpperCase()}.\n\nTanggal lahir: ${formatDate(p.birthDate)}\nPekerjaan: ${p.occupation}\nPerusahaan/Instansi/Sekolah: ${p.company}.\n\nSaya menyetujui seluruh syarat dan ketentuan booking di Kostory dan bersedia mematuhi semua peraturan tinggal di Kostory.\n\nNomor pengajuan: ${bookingId}\n\nTerima kasih.`;
 }
 
 nextBtn.addEventListener("click", () => {
