@@ -3,7 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getStorage } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+
 
 export const firebaseConfig = {
   apiKey: "AIzaSyD8mQp3YZmf-0C7do8e5B6lKOL6pHo40l0",
@@ -17,11 +17,11 @@ export const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
+
 
 // Nomor admin pusat dalam format internasional tanpa + atau spasi.
 // Contoh Indonesia: 62812xxxxxxx
-export const ADMIN_WHATSAPP = "GANTI_NOMOR_WA_ADMIN";
+export const ADMIN_WHATSAPP = "6281315661688";
 
 // Isi teks ketentuan resmi Kostory sebelum aplikasi dipublikasikan.
 // Teks ini tampil pada formulir dan dicantumkan di PDF admin.
