@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f35">
+  <title>Buat Invoice | Kostory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--green:#173f35;--gold:#e9ad35;--ink:#202522;--muted:#69736d;--line:#d9dfdb;--paper:#fff;--bg:#f3f6f4}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+    .top{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px;display:flex;justify-content:space-between;align-items:center}.brand{font:800 19px Manrope,sans-serif;letter-spacing:2px;color:var(--green)}.brand-mark{display:inline-grid;place-items:center;background:var(--green);color:#fff;border-radius:10px;width:34px;height:34px;margin-right:9px}
+    .wrap{max-width:1000px;margin:32px auto;padding:0 18px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;margin-bottom:22px;box-shadow:0 8px 28px #173f350a}.eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--muted)}h1{font:800 27px Manrope;margin:6px 0 22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:flex;flex-direction:column;gap:7px}.field span{font-size:13px;font-weight:700}.field input,.field select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}.field input:focus,.field select:focus{outline:2px solid #b7d0c6;border-color:var(--green)}.summary{margin-top:20px;padding:17px;background:#f2f6f3;border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.summary small{display:block;color:var(--muted);font-size:12px}.summary strong{display:block;margin-top:5px;color:var(--green);font-size:16px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.btn{border:0;border-radius:10px;padding:13px 19px;font:700 14px 'DM Sans';cursor:pointer}.primary{background:var(--green);color:#fff}.secondary{background:#eaf0ed;color:var(--green)}.hint{font-size:12px;color:var(--muted);margin-top:12px}.error{color:#a22;font-size:13px}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}.summary{grid-template-columns:1fr}.panel{padding:19px}.wrap{margin:18px auto}.top{padding:12px 16px}}
+  </style>
+</head>
+<body>
+  <header class="top"><div class="brand"><span class="brand-mark">K</span>KOSTORY</div><strong>BUAT INVOICE</strong></header>
+  <main class="wrap">
+    <section class="panel">
+      <p class="eyebrow">KOSTORY MANAGEMENT</p><h1>Data Invoice</h1>
+      <div id="guest-info" class="hint">Memuat data booking...</div>
+      <div class="grid" style="margin-top:20px">
+        <label class="field"><span>Tanggal check-in</span><input id="checkin" type="date" required></label>
+        <label class="field"><span>Durasi</span><select id="duration"><option value="harian">Harian</option><option value="mingguan">Mingguan</option><option value="bulanan" selected>Bulanan</option><option value="tahunan">Tahunan</option></select></label>
+        <label class="field"><span>Lama tinggal (Vol) — angka</span><input id="volume" type="number" min="1" step="1" value="1" required></label>
+        <label class="field"><span>Harga per satuan (Rp)</span><input id="price" type="number" min="0" step="1000" placeholder="Contoh: 1850000" required></label>
+        <label class="field"><span>Nomor kamar (opsional)</span><input id="room" type="text" placeholder="Contoh: 103"></label>
+        <label class="field"><span>Tanggal faktur</span><input id="invoice-date" type="date" required></label>
+      </div>
+      <div class="summary">
+        <div><small>Tanggal check-out</small><strong id="checkout-preview">—</strong></div>
+        <div><small>Jatuh tempo (+3 hari)</small><strong id="due-preview">—</strong></div>
+        <div><small>Total tagihan</small><strong id="total-preview">Rp0</strong></div>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <div class="actions"><button class="btn primary" id="make-pdf">Cetak Invoice PDF</button><button class="btn secondary" id="back">Kembali ke Admin</button></div>
+      <p class="hint">Tanggal check-out dihitung otomatis. Untuk periode bulanan/tahunan, tanggal mengikuti kalender; jika tanggal tidak tersedia di bulan tujuan, digunakan hari terakhir bulan tersebut.</p>
+    </section>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module" src="js/invoice.js"></script>
+</body>
+</html>
