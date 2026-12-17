@@ -1,5 +1,10 @@
 import { auth, db, storage, BOOKING_TERMS, RESIDENCE_RULES, TERMS_VERSION } from "./firebase.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
@@ -14,30 +19,61 @@ let allBookings = [];
 let selectedBooking = null;
 let unsubscribeBookings = null;
 
+const googleProvider = new GoogleAuthProvider();
+
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
   loginError.textContent = "";
-  const button = document.querySelector("#login-btn");
-  button.disabled = true;
+
   try {
-    await signInWithEmailAndPassword(auth, loginForm.elements.email.value.trim(), loginForm.elements.password.value);
-  } catch (err) {
-    loginError.textContent = "Login gagal. Periksa email dan password admin.";
-  } finally { button.disabled = false; }
+    const result = await signInWithPopup(auth, googleProvider);
+
+    const allowedEmails = [
+      "paytekat@gmail.com",
+      "bibitwasilah@gmail.com"
+    ];
+
+    if (!allowedEmails.includes(result.user.email.toLowerCase())) {
+      await signOut(auth);
+      loginError.textContent = "Akun Google tidak memiliki akses admin.";
+    }
+  } catch (error) {
+    console.error(error);
+    loginError.textContent = "Login Google gagal. Silakan coba lagi.";
+  }
 });
 
+const allowedEmails = [
+  "paytekat@gmail.com",
+  "bibitwasilah@gmail.com"
+];
+
 onAuthStateChanged(auth, user => {
-  if (user) {
+  if (user && allowedEmails.includes(user.email?.toLowerCase())) {
     loginPanel.hidden = true;
     dashboardPanel.hidden = false;
-    document.querySelector("#admin-email").textContent = user.email || "Administrator";
+
+    document.querySelector("#admin-email").textContent =
+      user.email || "Administrator";
+
     startListening();
+
   } else {
-    if (unsubscribeBookings) unsubscribeBookings();
+    if (user) {
+      signOut(auth);
+    }
+
+    if (unsubscribeBookings) {
+      unsubscribeBookings();
+      unsubscribeBookings = null;
+    }
+
     dashboardPanel.hidden = true;
     loginPanel.hidden = false;
   }
 });
+
 document.querySelector("#logout-btn").addEventListener("click", () => signOut(auth));
 function startListening() {
   if (unsubscribeBookings) unsubscribeBookings();
