@@ -16,17 +16,21 @@
     <span class="header-caption">ADMIN BOOKING</span>
   </header>
   <main class="admin-shell">
-    <section id="login-panel" class="form-card login-card">
-      <p class="eyebrow">KOSTORY MANAGEMENT</p>
-      <h1>Admin Booking</h1>
-      <p class="section-help">Masuk menggunakan akun administrator.</p>
-      <form id="login-form">
-        <label class="field"><span>Email admin</span><input name="email" type="email" autocomplete="username" required placeholder="admin@kostory.id"></label>
-        <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required placeholder="Password"></label>
-        <p class="form-error" id="login-error" role="alert"></p>
-        <button class="btn btn-primary btn-full" type="submit" id="login-btn">Login</button>
-      </form>
-    </section>
+    
+<section id="login-panel" class="login-card">
+  <p class="eyebrow">KOSTORY MANAGEMENT</p>
+  <h1>Admin Booking</h1>
+  <p>Masuk menggunakan akun Google administrator.</p>
+
+  <form id="login-form">
+    <button type="submit" class="primary-btn">
+      Masuk dengan Google
+    </button>
+  </form>
+
+  <p id="login-error" class="error-message"></p>
+</section>
+
 
     <section id="dashboard-panel" hidden>
       <div class="dashboard-top">
