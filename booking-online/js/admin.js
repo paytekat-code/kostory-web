@@ -1,4 +1,4 @@
-import { auth, db, storage, BOOKING_TERMS, RESIDENCE_RULES, TERMS_VERSION } from "./firebase.js";
+import { auth, db, BOOKING_TERMS, RESIDENCE_RULES, TERMS_VERSION } from "./firebase.js";
 import {
   onAuthStateChanged,
   GoogleAuthProvider,
