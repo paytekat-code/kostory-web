@@ -6,12 +6,12 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebas
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
 export const firebaseConfig = {
-  apiKey: "GANTI_DENGAN_API_KEY",
-  authDomain: "GANTI_DENGAN_PROJECT_ID.firebaseapp.com",
-  projectId: "GANTI_DENGAN_PROJECT_ID",
-  storageBucket: "GANTI_DENGAN_PROJECT_ID.appspot.com",
-  messagingSenderId: "GANTI_DENGAN_SENDER_ID",
-  appId: "GANTI_DENGAN_APP_ID"
+  apiKey: "AIzaSyD8mQp3YZmf-0C7do8e5B6lKOL6pHo40l0",
+  authDomain: "kostory-booking.firebaseapp.com",
+  projectId: "kostory-booking",
+  storageBucket: "kostory-booking.firebasestorage.app",
+  messagingSenderId: "963147125735",
+  appId: "1:963147125735:web:033e2da4e366b38c076342"
 };
 
 export const app = initializeApp(firebaseConfig);
