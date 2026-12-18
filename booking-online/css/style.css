@@ -126,3 +126,6 @@ h1,h2 { font-family:"Manrope",sans-serif; letter-spacing:-.04em; }
 .success-state p { color:var(--muted); font-size:13px; line-height:1.6; }
 .booking-code { display:block; padding:12px; background:#f1f6f2; border-radius:10px; color:var(--green); overflow-wrap:anywhere; }
 .success-state .btn { margin-top:15px; text-decoration:none; }
+
+/* Keterangan dan kolom kondisional pada formulir booking */
+.field-hint { display:block; margin-top:-2px; color:var(--muted); font-size:11px; line-height:1.5; }
