@@ -1,6 +1,5 @@
-
 export const firebaseConfig = {
-  apiKey: "AIzaSyCBnOQiLKEkwTMJ8dak0Reboyls2VU0xek",
+  apiKey: "AIzaSyCBnOQiLKEkwTMJ8dakOReboyls2VUOxek",
   authDomain: "kostory-finance.firebaseapp.com",
   projectId: "kostory-finance",
   storageBucket: "kostory-finance.firebasestorage.app",
