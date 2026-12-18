@@ -22,6 +22,28 @@ const todayLocal = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
 dateInput.min = todayLocal;
 form.elements.birthDate.max = todayLocal;
 
+
+// Tampilkan kolom tambahan hanya ketika jawaban memerlukannya.
+function setupConditionalField(selectId, fieldIds, inputIds, triggerValues) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  const fields = fieldIds.map(id => document.getElementById(id));
+  const inputs = inputIds.map(name => form.elements[name]).filter(Boolean);
+  const update = () => {
+    const show = triggerValues.includes(select.value);
+    fields.forEach(field => { if (field) field.hidden = !show; });
+    inputs.forEach(input => {
+      input.required = show;
+      if (!show) input.value = "";
+    });
+  };
+  select.addEventListener("change", update);
+  update();
+}
+setupConditionalField("has-special-disease", ["disease-detail-field"], ["specialDisease"], ["Ada"]);
+setupConditionalField("roommate", ["partner-name-field", "partner-phone-field"], ["partnerName", "partnerPhone"], ["Suami", "Istri", "Orangtua", "Anak", "Adik", "Kakak"]);
+setupConditionalField("brings-electronics", ["electronics-detail-field"], ["electronicsDetails"], ["Ya"]);
+
 const stepTitles = ["Identitas", "Informasi Kost", "Kontak Keluarga", "Persetujuan"];
 function showStep(step) {
   currentStep = step;
@@ -69,11 +91,15 @@ function value(name) { return (form.elements[name]?.value || "").trim(); }
 function collectBookingData() {
   return {
     personalInfo: {
-      name: value("name"), birthDate: value("birthDate"), phone: value("phone"), address: value("address"), occupation: value("occupation"), company: value("company")
+      name: value("name"), gender: value("gender"), maritalStatus: value("maritalStatus"),
+      smoking: value("smoking"), hasSpecialDisease: value("hasSpecialDisease"), specialDisease: value("specialDisease"),
+      birthDate: value("birthDate"), phone: value("phone"), address: value("address"), occupation: value("occupation"), company: value("company")
     },
     kostInfo: {
       branch: value("branch"), roomType: value("roomType"), duration: value("duration"),
-      checkIn: value("checkIn"), vehicle: value("vehicle"), roommate: value("roommate")
+      checkIn: value("checkIn"), vehicle: value("vehicle"), roommate: value("roommate"),
+      partnerName: value("partnerName"), partnerPhone: value("partnerPhone"),
+      bringsElectronics: value("bringsElectronics"), electronicsDetails: value("electronicsDetails")
     },
     familyContact: {
       name: value("familyName"), relation: value("familyRelation"),
@@ -96,7 +122,7 @@ function formatDate(dateString) {
 }
 function whatsappMessage(data, bookingId) {
   const p = data.personalInfo, k = data.kostInfo;
-  return `Halo admin Kostory,\n\nPerkenalkan saya ${p.name}, saya telah mengajukan Booking online untuk KOST ${k.duration.toUpperCase()} dan rencana akan check-in tanggal ${formatDate(k.checkIn)}, di KOSTORY ${k.branch.toUpperCase()}.\n\nTanggal lahir: ${formatDate(p.birthDate)}\nPekerjaan: ${p.occupation}\nPerusahaan/Instansi/Sekolah: ${p.company}.\n\nSaya menyetujui seluruh syarat dan ketentuan booking di Kostory dan bersedia mematuhi semua peraturan tinggal di Kostory.\n\nNomor pengajuan: ${bookingId}\n\nTerima kasih.`;
+  return `Halo admin Kostory,\n\nPerkenalkan saya ${p.name}, saya telah mengajukan Booking online untuk KOST ${k.duration.toUpperCase()} dan rencana akan check-in tanggal ${formatDate(k.checkIn)}, di KOSTORY ${k.branch.toUpperCase()}.\n\nJenis kelamin: ${p.gender}\nStatus pernikahan: ${p.maritalStatus}\nMerokok/Vaping: ${p.smoking}\nPenyakit khusus: ${p.hasSpecialDisease}${p.specialDisease ? " - " + p.specialDisease : ""}\nTanggal lahir: ${formatDate(p.birthDate)}\nPekerjaan: ${p.occupation}\nPerusahaan/Instansi/Sekolah: ${p.company}.\nPartner sekamar: ${k.roommate}${k.partnerName ? " - " + k.partnerName : ""}${k.partnerPhone ? " (" + k.partnerPhone + ")" : ""}\nMembawa elektronik/perlengkapan kamar: ${k.bringsElectronics}${k.electronicsDetails ? " - " + k.electronicsDetails : ""}\n\nSaya menyetujui seluruh syarat dan ketentuan booking di Kostory dan bersedia mematuhi semua peraturan tinggal di Kostory.\n\nNomor pengajuan: ${bookingId}\n\nTerima kasih.`;
 }
 
 nextBtn.addEventListener("click", () => {

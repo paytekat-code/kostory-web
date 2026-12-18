@@ -121,6 +121,10 @@ function openDetail(id) {
     <div class="detail-section-title">Identitas calon penghuni</div>
     <div class="detail-grid">
       ${field("Nama", p.name)}
+      ${field("Jenis kelamin", p.gender)}
+      ${field("Status pernikahan", p.maritalStatus)}
+      ${field("Merokok / Vaping", p.smoking)}
+      ${field("Penyakit khusus", p.hasSpecialDisease === "Ada" ? `Ada - ${p.specialDisease || "-"}` : p.hasSpecialDisease)}
       ${field("Tanggal lahir", formatDate(birthDate))}
       ${field("No. telepon", p.phone)}
       ${field("Alamat", p.address)}
@@ -130,7 +134,12 @@ function openDetail(id) {
     <div class="detail-section-title">Informasi kost</div>
     <div class="detail-grid">
       ${field("Cabang", k.branch)}${field("Tipe kamar", k.roomType)}${field("Durasi", k.duration)}
-      ${field("Check-in", formatDate(k.checkIn))}${field("Kendaraan", k.vehicle)}${field("Teman sekamar", k.roommate)}
+      ${field("Check-in", formatDate(k.checkIn))}${field("Kendaraan", k.vehicle)}
+      ${field("Partner sekamar", k.roommate)}
+      ${field("Nama partner", k.partnerName)}
+      ${field("No. telepon partner", k.partnerPhone)}
+      ${field("Membawa elektronik / perlengkapan kamar", k.bringsElectronics)}
+      ${field("Detail elektronik / perlengkapan", k.electronicsDetails)}
     </div>
     <div class="detail-section-title">Kontak keluarga</div>
     <div class="detail-grid">
@@ -220,6 +229,10 @@ async function createBookingPdf() {
   writeLine(`Status: ${statusLabels[b.bookingStatus] || "Booking Baru"}`, 9, false, 6);
   section("A. IDENTITAS CALON PENGHUNI");
   writeLine(`Nama: ${p.name}`);
+  writeLine(`Jenis kelamin: ${p.gender || "-"}`);
+  writeLine(`Status pernikahan: ${p.maritalStatus || "-"}`);
+  writeLine(`Merokok / Vaping: ${p.smoking || "-"}`);
+  writeLine(`Penyakit khusus: ${p.hasSpecialDisease === "Ada" ? `Ada - ${p.specialDisease || "-"}` : (p.hasSpecialDisease || "-")}`);
   writeLine(`Tanggal lahir: ${formatDate(birthDate)}`);
   writeLine(`Nomor telepon: ${p.phone}`);
   writeLine(`Alamat: ${p.address}`);
@@ -228,7 +241,12 @@ async function createBookingPdf() {
   section("B. INFORMASI PEMESANAN");
   writeLine(`Kostory: ${k.branch}`); writeLine(`Tipe kamar: ${k.roomType}`);
   writeLine(`Durasi: ${k.duration}`); writeLine(`Tanggal check-in: ${formatDate(k.checkIn)}`);
-  writeLine(`Kendaraan: ${k.vehicle}`); writeLine(`Teman sekamar: ${k.roommate}`);
+  writeLine(`Kendaraan: ${k.vehicle}`);
+  writeLine(`Partner sekamar: ${k.roommate || "-"}`);
+  if (k.partnerName) writeLine(`Nama partner: ${k.partnerName}`);
+  if (k.partnerPhone) writeLine(`No. telepon partner: ${k.partnerPhone}`);
+  writeLine(`Membawa elektronik / perlengkapan kamar: ${k.bringsElectronics || "-"}`);
+  if (k.electronicsDetails) writeLine(`Detail elektronik / perlengkapan: ${k.electronicsDetails}`);
   section("C. KONTAK KELUARGA");
   writeLine(`Nama: ${f.name}`); writeLine(`Hubungan: ${f.relation}`);
   writeLine(`Nomor telepon: ${f.phone}`); writeLine(`Alamat: ${f.address || "-"}`);
