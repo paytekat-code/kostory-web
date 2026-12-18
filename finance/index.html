@@ -13,7 +13,7 @@
 <p id="loginMessage" class="message"></p><p class="foot">Akses hanya untuk pengguna pusat yang diotorisasi.</p></section>
 <section id="appView" class="hidden">
 <div class="heading"><div><p class="eyebrow">FINANCE · KANTOR PUSAT</p><h1>Ringkasan Keuangan</h1><p id="userGreeting" class="muted"></p></div></div>
-<div id="statusNotice" class="notice">BUILD 02 · Kas Besar dan Kas Kecil Kostory Pusat</div>
+<div id="statusNotice" class="notice">BUILD 03 · Transaksi Pemasukan dan Pengeluaran Kostory Pusat</div>
 <div class="cards">
 <article class="card dark"><small>Kas yang dapat Anda akses</small><strong id="accessibleCashValue">Memuat…</strong><small id="accessibleCashNote"></small></article>
 <article class="card"><small>Kas Besar</small><strong id="bigCashValue">—</strong><small id="bigCashNote">Dikelola Admin Pusat</small></article>
@@ -33,6 +33,26 @@
 <button id="transferButton" class="primary" type="submit">Simpan transfer</button></form><p id="transferMessage" class="message"></p></section>
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transfer</h2></div><button id="refreshButton" class="quiet">Muat ulang</button></div>
 <div id="transferList"><p class="muted">Memuat riwayat…</p></div></section>
+
+<section id="transactionPanel" class="panel">
+ <p class="eyebrow">BUILD 03 · PENCATATAN</p><h2>Catat Transaksi</h2>
+ <p class="muted">Setiap pemasukan dan pengeluaran langsung memperbarui saldo kas dan tersimpan dalam riwayat.</p>
+ <form id="transactionForm" class="form">
+  <label>Jenis transaksi<select id="transactionType" required><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label>
+  <label>Simpan ke kas<select id="transactionAccount" required><option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option></select></label>
+  <label>Kategori<select id="transactionCategory" required><option value="Pendapatan sewa">Pendapatan sewa</option><option value="Pendapatan lain">Pendapatan lain</option><option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option></select></label>
+  <label>Nama pihak terkait<input id="transactionParty" maxlength="100" placeholder="Nama penyewa / toko / penerima"></label>
+  <label>Nominal (Rp)<input id="transactionAmount" type="number" min="1" step="1" placeholder="Contoh: 1500000" required></label>
+  <label>Tanggal transaksi<input id="transactionDate" type="date" required></label>
+  <label class="full">Keterangan<input id="transactionNote" maxlength="240" placeholder="Keterangan transaksi" required></label>
+  <button id="transactionButton" class="primary" type="submit">Simpan transaksi</button>
+ </form><p id="transactionMessage" class="message"></p>
+</section>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transaksi</h2></div><button id="refreshTransactionsButton" class="quiet" type="button">Muat ulang</button></div>
+ <div class="form"><label>Filter jenis<select id="transactionFilter"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label></div>
+ <div id="transactionList"><p class="muted">Belum ada transaksi.</p></div>
+</section>
+
 <section class="panel"><p class="eyebrow">AKSES PENGGUNA</p><h2>Akun Anda</h2><p><strong id="profileName">—</strong><br><span id="profileEmail" class="muted"></span></p><p id="permissionText" class="muted"></p></section>
 </section><footer>© <span id="year"></span> Kostory Finance · Kantor Pusat</footer></main>
 <script type="module" src="./assets/js/app.js"></script></body></html>
