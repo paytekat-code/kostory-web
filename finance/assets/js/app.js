@@ -1,116 +1,82 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {
-  getFirestore, doc, getDoc
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase.js";
-
-const $ = (id) => document.getElementById(id);
-const loginView = $("loginView");
-const appView = $("appView");
-const loginMessage = $("loginMessage");
-$("year").textContent = new Date().getFullYear();
-
-const configReady = !Object.values(firebaseConfig).some(v => String(v).includes("REPLACE_WITH"));
-if (!configReady) {
-  $("loginButton").disabled = true;
-  loginMessage.textContent = "Konfigurasi Firebase belum diisi. Ikuti README_SETUP.md.";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,orderBy,limit,where,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {firebaseConfig} from "./firebase.js";
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n||0));
+const stamp=v=>v?.toDate?v.toDate().toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"Waktu belum tersedia";
+$("year").textContent=new Date().getFullYear();
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
+provider.setCustomParameters({prompt:"select_account"});
+let user=null,profile=null,accounts={};
+function msg(id,text,ok=false){$(id).textContent=text;$(id).classList.toggle("success",ok)}
+function label(id){return id==="kas_besar"?"Kas Besar":"Kas Kecil"}
+function loginView(message=""){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("roleBadge").classList.add("hidden");$("logoutButton").classList.add("hidden");$("loginMessage").textContent=message}
+async function seedAccounts(){
+ if(profile.role!=="admin")return;
+ for(const a of [{id:"kas_besar",name:"Kas Besar",managedBy:"admin"},{id:"kas_kecil",name:"Kas Kecil",managedBy:"staff"}]){
+  const r=doc(db,"accounts",a.id),s=await getDoc(r);
+  if(!s.exists())await setDoc(r,{name:a.name,managedBy:a.managedBy,balance:0,openingBalance:0,openingBalanceSet:false,currency:"IDR",active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ }
 }
-
-let auth;
-let db;
-let provider;
-
-if (configReady) {
-  const app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  db = getFirestore(app);
-  provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+async function loadAccounts(){
+ accounts={};
+ if(profile.role==="admin"){const s=await getDocs(collection(db,"accounts"));s.forEach(d=>accounts[d.id]=d.data())}
+ else{const s=await getDoc(doc(db,"accounts","kas_kecil"));if(s.exists())accounts.kas_kecil=s.data()}
 }
-
-function showLogin(message = "") {
-  loginView.classList.remove("hidden");
-  appView.classList.add("hidden");
-  $("roleBadge").classList.add("hidden");
-  loginMessage.textContent = message;
+function renderAccounts(){
+ const admin=profile.role==="admin",big=accounts.kas_besar,small=accounts.kas_kecil;
+ $("bigCashValue").textContent=admin&&big?money(big.balance):"Khusus Admin";
+ $("bigCashNote").textContent=admin?"Saldo Kas Besar Pusat":"Tidak termasuk akses Staff";
+ $("smallCashValue").textContent=small?money(small.balance):"Belum disiapkan";
+ $("accessibleCashValue").textContent=admin?money(Number(big?.balance||0)+Number(small?.balance||0)):money(small?.balance||0);
+ $("accessibleCashNote").textContent=admin?"Total saldo Kas Besar dan Kas Kecil":"Saldo Kas Kecil operasional bersama";
+ const needs=admin&&[big,small].some(a=>a&&a.openingBalanceSet!==true);
+ $("openingPanel").classList.toggle("hidden",!needs);$("transferPanel").classList.toggle("hidden",!admin);
 }
-
-function showApp(profile, authUser) {
-  loginView.classList.add("hidden");
-  appView.classList.remove("hidden");
-  $("roleBadge").classList.remove("hidden");
-  $("roleBadge").textContent = profile.role.toUpperCase();
-  $("userGreeting").textContent = `Halo, ${profile.displayName || authUser.displayName || "Pengguna"}`;
-  $("profileName").textContent = profile.displayName || authUser.displayName || "Pengguna";
-  $("profileEmail").textContent = authUser.email || profile.email || "";
-  $("branchValue").textContent = "Finance Pusat";
-  $("primaryCashLabel").textContent = profile.role === "admin" ? "Status Admin" : "Status Staff";
-  $("primaryCashValue").textContent = "Akses terverifikasi";
-  $("primaryCashNote").textContent = "Data kas akan tersedia pada BUILD 02";
-  $("adminPanel").classList.toggle("hidden", profile.role !== "admin");
-  $("staffPanel").classList.toggle("hidden", profile.role !== "staff");
-  if (authUser.photoURL) {
-    $("userPhoto").src = authUser.photoURL;
-    $("userPhoto").classList.remove("hidden");
-  } else {
-    $("userPhoto").classList.add("hidden");
-  }
+async function loadTransfers(){
+ const box=$("transferList");box.innerHTML='<p class="muted">Memuat riwayat…</p>';
+ try{
+  const q=profile.role==="admin"?query(collection(db,"transfers"),orderBy("createdAt","desc"),limit(30)):query(collection(db,"transfers"),where("toAccountId","==","kas_kecil"),limit(30));
+  const s=await getDocs(q),rows=[];s.forEach(d=>rows.push(d.data()));rows.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  if(!rows.length){box.innerHTML='<p class="muted">Belum ada transfer kas.</p>';return}
+  box.innerHTML="";
+  rows.forEach(r=>{const el=document.createElement("div");el.className="transfer-row";const l=document.createElement("div"),t=document.createElement("strong"),d=document.createElement("small"),a=document.createElement("div");t.textContent=label(r.fromAccountId)+" → "+label(r.toAccountId);d.textContent=(r.note||"Tanpa keterangan")+" · "+stamp(r.createdAt)+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");l.append(t,d);a.className="amount";a.textContent=money(r.amount);el.append(l,a);box.append(el)});
+ }catch(e){console.error(e);box.innerHTML='<p class="muted">Riwayat belum dapat dimuat. Periksa Firestore Rules.</p>'}
 }
-
-async function verifyProfile(user) {
-  const profileRef = doc(db, "users", user.uid);
-  const profileSnap = await getDoc(profileRef);
-  if (!profileSnap.exists()) {
-    await signOut(auth);
-    showLogin("Akun Google berhasil dikenali, tetapi belum didaftarkan Admin.");
-    return;
-  }
-  const profile = profileSnap.data();
-  const allowedRole = ["admin", "staff"].includes(profile.role);
-  const emailMatches = (profile.email || "").toLowerCase() === (user.email || "").toLowerCase();
-  if (!profile.active || !allowedRole || !emailMatches) {
-    await signOut(auth);
-    showLogin("Akses ditolak. Hubungi Admin Kostory Finance.");
-    return;
-  }
-  showApp(profile, user);
+async function render(){
+ $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("roleBadge").classList.remove("hidden");$("logoutButton").classList.remove("hidden");
+ $("roleBadge").textContent=profile.role.toUpperCase();const name=profile.displayName||user.displayName||"Pengguna";
+ $("userGreeting").textContent="Halo, "+name;$("profileName").textContent=name;$("profileEmail").textContent=user.email||profile.email||"";
+ $("permissionText").textContent=profile.role==="admin"?"Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, dan transfer antarkas.":"Staff Pusat: akses saldo Kas Kecil dan transfer masuk. Kas Besar hanya dapat dilihat Admin.";
+ try{await seedAccounts();await loadAccounts();renderAccounts();await loadTransfers()}catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
 }
-
-if (configReady) {
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) return showLogin();
-    try {
-      await verifyProfile(user);
-    } catch (error) {
-      console.error(error);
-      await signOut(auth);
-      showLogin("Gagal memverifikasi akun. Periksa koneksi dan konfigurasi Firebase.");
-    }
-  });
-
-  $("loginButton").addEventListener("click", async () => {
-    loginMessage.textContent = "";
-    $("loginButton").disabled = true;
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error(error);
-      loginMessage.textContent = error.code === "auth/popup-closed-by-user"
-        ? "Proses login dibatalkan."
-        : "Login gagal. Periksa Google provider dan Authorized domains di Firebase.";
-    } finally {
-      $("loginButton").disabled = false;
-    }
-  });
-
-  $("logoutButton").addEventListener("click", async () => {
-    await signOut(auth);
-  });
+async function verify(u){
+ const s=await getDoc(doc(db,"users",u.uid));if(!s.exists())throw Error("Akun Google belum didaftarkan Admin.");
+ const p=s.data(),ok=["admin","staff"].includes(p.role)&&(p.email||"").toLowerCase()===(u.email||"").toLowerCase();
+ if(p.active!==true||!ok)throw Error("Akses ditolak. Hubungi Admin Kostory Finance.");
+ user=u;profile=p;await render();
 }
-
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
-}
+$("loginButton").addEventListener("click",async()=>{ $("loginButton").disabled=true;try{await signInWithPopup(auth,provider)}catch(e){console.error(e);$("loginMessage").textContent=e.message||"Login gagal"}finally{$("loginButton").disabled=false}});
+$("logoutButton").addEventListener("click",()=>signOut(auth));
+$("refreshButton").addEventListener("click",async()=>{await loadAccounts();renderAccounts();await loadTransfers()});
+$("openingForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(profile?.role!=="admin")return;
+ const b=Number($("openingBig").value),k=Number($("openingSmall").value);
+ if(!Number.isSafeInteger(b)||b<0||!Number.isSafeInteger(k)||k<0)return msg("openingMessage","Masukkan nominal rupiah bulat dan tidak negatif.");
+ msg("openingMessage","Menyimpan saldo awal…");
+ try{await runTransaction(db,async tx=>{const br=doc(db,"accounts","kas_besar"),kr=doc(db,"accounts","kas_kecil"),[bs,ks]=await Promise.all([tx.get(br),tx.get(kr)]);if(!bs.exists()||!ks.exists())throw Error("Akun kas belum tersedia.");if(bs.data().openingBalanceSet===true||ks.data().openingBalanceSet===true)throw Error("Saldo awal sudah pernah ditetapkan.");tx.update(br,{balance:b,openingBalance:b,openingBalanceSet:true,updatedAt:serverTimestamp()});tx.update(kr,{balance:k,openingBalance:k,openingBalanceSet:true,updatedAt:serverTimestamp()})});msg("openingMessage","Saldo awal berhasil disimpan.",true);await loadAccounts();renderAccounts()}catch(err){console.error(err);msg("openingMessage",err.message||"Gagal menyimpan saldo awal.")}
+});
+$("fromAccount").addEventListener("change",()=>{$("toAccount").value=$("fromAccount").value==="kas_besar"?"kas_kecil":"kas_besar"});
+$("toAccount").addEventListener("change",()=>{if($("toAccount").value===$("fromAccount").value)$("toAccount").value=$("fromAccount").value==="kas_besar"?"kas_kecil":"kas_besar"});
+$("transferForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(profile?.role!=="admin")return;
+ const from=$("fromAccount").value,to=$("toAccount").value,amount=Number($("transferAmount").value),note=$("transferNote").value.trim();
+ if(from===to)return msg("transferMessage","Kas asal dan tujuan harus berbeda.");
+ if(!Number.isSafeInteger(amount)||amount<=0)return msg("transferMessage","Nominal harus angka rupiah bulat lebih dari nol.");
+ if(!note)return msg("transferMessage","Keterangan wajib diisi.");
+ $("transferButton").disabled=true;msg("transferMessage","Memproses transfer…");
+ try{await runTransaction(db,async tx=>{const fr=doc(db,"accounts",from),tr=doc(db,"accounts",to),[fs,ts]=await Promise.all([tx.get(fr),tx.get(tr)]);if(!fs.exists()||!ts.exists())throw Error("Akun kas tidak ditemukan.");const fb=Number(fs.data().balance||0),tb=Number(ts.data().balance||0);if(fb<amount)throw Error("Saldo kas asal tidak mencukupi.");tx.update(fr,{balance:fb-amount,updatedAt:serverTimestamp()});tx.update(tr,{balance:tb+amount,updatedAt:serverTimestamp()});tx.set(doc(collection(db,"transfers")),{fromAccountId:from,toAccountId:to,amount,note,createdBy:user.uid,createdByEmail:user.email||"",createdAt:serverTimestamp()})});$("transferForm").reset();$("fromAccount").value="kas_besar";$("toAccount").value="kas_kecil";msg("transferMessage","Transfer berhasil dicatat.",true);await loadAccounts();renderAccounts();await loadTransfers()}catch(err){console.error(err);msg("transferMessage",err.message||"Transfer gagal")}finally{$("transferButton").disabled=false}
+});
+onAuthStateChanged(auth,async u=>{if(!u){user=null;profile=null;return loginView()}try{await verify(u)}catch(e){console.error(e);await signOut(auth);loginView(e.message)}});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
