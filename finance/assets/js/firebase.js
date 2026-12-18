@@ -1,7 +1,6 @@
-// Kostory Finance — Firebase client configuration.
-// This is the NEW, separate Kostory Finance Firebase project.
+
 export const firebaseConfig = {
-  apiKey: "AIzaSyCBn0QiLKEkwTMJ8dak0Reboyls2VU0xek",
+  apiKey: "AIzaSyCBnOQiLKEkwTMJ8dakOReboyls2VUOxek",
   authDomain: "kostory-finance.firebaseapp.com",
   projectId: "kostory-finance",
   storageBucket: "kostory-finance.firebasestorage.app",
