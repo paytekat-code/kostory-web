@@ -1,1 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10251d">
+  <meta name="description" content="Pembukuan internal Kostory Finance">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+  <title>Kostory Finance</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Kostory Finance">
+        <span class="brand-mark">K</span>
+        <span><strong>KOSTORY</strong><small>FINANCE</small></span>
+      </a>
+      <span id="roleBadge" class="role-badge hidden"></span>
+    </header>
 
+    <section id="loginView" class="login-view">
+      <div class="welcome">
+        <p class="eyebrow">INTERNAL FINANCIAL SYSTEM</p>
+        <h1>Pembukuan Kostory,<br><em>lebih terkontrol.</em></h1>
+        <p class="muted">Masuk menggunakan akun Google yang telah didaftarkan oleh Admin.</p>
+      </div>
+      <button id="loginButton" class="button button-primary button-wide">
+        <span class="google-g">G</span> Masuk dengan Google
+      </button>
+      <p id="loginMessage" class="message" role="status"></p>
+      <p class="footnote">Akses hanya untuk pengguna yang diotorisasi.</p>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">DASHBOARD</p>
+          <h1>Ringkasan Keuangan</h1>
+          <p id="userGreeting" class="muted"></p>
+        </div>
+        <button id="logoutButton" class="button button-quiet">Keluar</button>
+      </div>
+
+      <div class="notice">
+        <span class="notice-dot"></span>
+        BUILD 01 · Akun dan akses berhasil diverifikasi
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-card summary-main">
+          <p id="primaryCashLabel">Status Aplikasi</p>
+          <strong id="primaryCashValue">Siap digunakan</strong>
+          <small id="primaryCashNote">Modul kas akan aktif pada BUILD 02</small>
+        </article>
+        <article class="summary-card">
+          <p>Unit pembukuan</p>
+          <strong id="branchValue">Pusat Kostory</strong>
+          <small>Satu pembukuan terpusat</small>
+        </article>
+        <article class="summary-card">
+          <p>Periode</p>
+          <strong id="periodValue">Bulan ini</strong>
+          <small>Filter transaksi menyusul</small>
+        </article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">AKSES PENGGUNA</p><h2 id="accessTitle">Akun Anda</h2></div>
+        </div>
+        <div class="profile-row">
+          <img id="userPhoto" class="avatar hidden" alt="">
+          <div class="profile-info">
+            <strong id="profileName">—</strong>
+            <span id="profileEmail" class="muted"></span>
+          </div>
+        </div>
+        <div id="adminPanel" class="admin-panel hidden">
+          <div class="divider"></div>
+          <h3>Panel Admin</h3>
+          <p class="muted">Akses Admin terverifikasi. Pengelolaan kas, transaksi, master data, dan laporan akan dibangun pada tahap berikutnya.</p>
+        </div>
+        <div id="staffPanel" class="staff-panel hidden">
+          <div class="divider"></div>
+          <h3>Panel Staff</h3>
+          <p class="muted">Akses Staff terverifikasi. Pada tahap berikutnya akun ini hanya akan melihat transaksi sendiri dan kas kecil bersama sesuai hak akses.</p>
+        </div>
+      </section>
+
+      <section class="panel next-panel">
+        <p class="eyebrow">ROADMAP</p>
+        <h2>Berikutnya</h2>
+        <ul class="roadmap">
+          <li class="done"><span>01</span><div><strong>Login & hak akses</strong><small>Firebase Authentication dan role</small></div><b>Aktif</b></li>
+          <li><span>02</span><div><strong>Kas besar & kas kecil</strong><small>Saldo dan perpindahan antarkas</small></div><b>Berikutnya</b></li>
+          <li><span>03</span><div><strong>Transaksi & master data</strong><small>Pendapatan, pengeluaran, supplier, item</small></div></li>
+          <li><span>04</span><div><strong>Dashboard & laporan</strong><small>Laba bersih dan filter periode</small></div></li>
+        </ul>
+      </section>
+    </section>
+
+    <footer>© <span id="year"></span> Kostory Finance</footer>
+  </main>
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>
