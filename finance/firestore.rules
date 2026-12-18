@@ -1,53 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function myProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function activeUser() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && myProfile().active == true
-        && myProfile().email == request.auth.token.email;
-    }
-
-    function isAdmin() {
-      return activeUser() && myProfile().role == 'admin';
-    }
-
-    // User profiles are provisioned manually by the project owner in Firebase Console.
-    // Clients cannot self-assign roles or modify their own access.
-    match /users/{uid} {
-      allow read: if isAdmin() || (activeUser() && request.auth.uid == uid);
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /branches/{branchId} {
-      allow read: if activeUser();
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /settings/{document=**} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-
-    match /auditLogs/{logId} {
-      allow read: if isAdmin();
-      allow create: if activeUser()
-        && request.resource.data.actorUid == request.auth.uid;
-      allow update, delete: if false;
-    }
-
-    // Future finance collections: deny by default until their role-specific
-    // rules are implemented and tested in the next builds.
-    match /{document=**} {
-      allow read, write: if false;
-    }
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth != null;}
+  function profileExists(){return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));}
+  function myProfile(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
+  function activeUser(){return profileExists() && myProfile().active == true && myProfile().email.lower() == request.auth.token.email.lower();}
+  function isAdmin(){return activeUser() && myProfile().role == 'admin';}
+  function isStaff(){return activeUser() && myProfile().role == 'staff';}
+  match /users/{uid}{
+   allow read: if isAdmin() || (activeUser() && request.auth.uid == uid);
+   allow create,update,delete: if isAdmin();
   }
+  match /accounts/{accountId}{
+   allow read: if isAdmin() || (isStaff() && accountId == 'kas_kecil');
+   allow create,update: if isAdmin();
+   allow delete: if false;
+  }
+  match /transfers/{transferId}{
+   allow read: if isAdmin() || (isStaff() && resource.data.toAccountId == 'kas_kecil');
+   allow create: if isAdmin()
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.amount is int
+    && request.resource.data.amount > 0
+    && request.resource.data.fromAccountId in ['kas_besar','kas_kecil']
+    && request.resource.data.toAccountId in ['kas_besar','kas_kecil']
+    && request.resource.data.fromAccountId != request.resource.data.toAccountId;
+   allow update,delete: if false;
+  }
+  match /settings/{document=**}{allow read: if activeUser();allow write: if isAdmin();}
+  match /auditLogs/{logId}{
+   allow read: if isAdmin();
+   allow create: if activeUser() && request.resource.data.actorUid == request.auth.uid;
+   allow update,delete: if false;
+  }
+  match /{document=**}{allow read,write: if false;}
+ }
 }

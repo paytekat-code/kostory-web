@@ -1,10 +1,1 @@
-{
-  "name": "Kostory Finance",
-  "short_name": "Kostory Finance",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#f4f6f3",
-  "theme_color": "#10251d",
-  "description": "Pembukuan internal Kostory"
-}
+{"name":"Kostory Finance","short_name":"Kostory Finance","start_url":"./","display":"standalone","background_color":"#f4f6f3","theme_color":"#10251d","icons":[]}
