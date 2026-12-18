@@ -26,6 +26,11 @@ async function loadAccounts(){
 }
 function renderAccounts(){
  const admin=profile.role==="admin",big=accounts.kas_besar,small=accounts.kas_kecil;
+ $("accessibleCashValue").closest(".card")?.classList.toggle("hidden",!admin);
+ $("bigCashValue").closest(".card")?.classList.toggle("hidden",!admin);
+ $("smallCashValue").closest(".card")?.classList.remove("hidden");
+ const cards=$("smallCashValue").closest(".cards");
+ if(cards)cards.style.gridTemplateColumns=admin?"":"1fr";
  $("bigCashValue").textContent=admin&&big?money(big.balance):"Khusus Admin";
  $("bigCashNote").textContent=admin?"Saldo Kas Besar Pusat":"Tidak termasuk akses Staff";
  $("smallCashValue").textContent=small?money(small.balance):"Belum disiapkan";
@@ -45,16 +50,44 @@ async function loadTransfers(){
  }catch(e){console.error(e);box.innerHTML='<p class="muted">Riwayat belum dapat dimuat. Periksa Firestore Rules.</p>'}
 }
 function configureTransactionForm(){
- const account=$("transactionAccount");
- if(profile.role==="staff"){
+ const account=$("transactionAccount"),type=$("transactionType"),filter=$("transactionFilter");
+ const staff=profile.role==="staff";
+ if(staff){
   account.innerHTML='<option value="kas_kecil">Kas Kecil</option>';
-  account.disabled=true;
- }else{account.disabled=false;account.innerHTML='<option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option>';}
+  account.value="kas_kecil";account.disabled=true;
+  type.innerHTML='<option value="expense">Pengeluaran</option>';
+  type.value="expense";type.disabled=true;
+  type.closest("label")?.classList.add("hidden");
+  account.closest("label")?.classList.add("hidden");
+  $("transactionCategory").innerHTML='<option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option>';
+  filter.innerHTML='<option value="all">Semua transaksi</option><option value="expense">Pengeluaran</option>';
+  filter.value="all";
+  $("permissionText").textContent="Staff Pusat: akses saldo Kas Kecil, melihat riwayat transfer masuk ke Kas Kecil, serta mencatat pengeluaran Kas Kecil. Tidak memiliki akses pemasukan atau transfer kas.";
+  $("statusNotice").textContent="BUILD 03 · Kas Kecil dan pencatatan pengeluaran Staff";
+  $("transferList").closest(".panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Riwayat Transfer Kas"));
+  $("transactionPanel").querySelector("h2").textContent="Catat Pengeluaran";
+  $("transactionPanel").querySelector(".muted").textContent="Catat pengeluaran operasional Kas Kecil. Saldo akan diperbarui otomatis.";
+ }else{
+  account.disabled=false;account.innerHTML='<option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option>';
+  type.disabled=false;type.closest("label")?.classList.remove("hidden");
+  account.closest("label")?.classList.remove("hidden");
+  type.innerHTML='<option value="income">Pemasukan</option><option value="expense">Pengeluaran</option>';
+  $("transactionCategory").innerHTML='<option value="Pendapatan sewa">Pendapatan sewa</option><option value="Pendapatan lain">Pendapatan lain</option><option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option>';
+  filter.innerHTML='<option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option>';
+  $("permissionText").textContent="Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, transfer antarkas, serta seluruh transaksi.";
+  $("statusNotice").textContent="BUILD 03 · Transaksi Pemasukan dan Pengeluaran Kostory Pusat";
+  $("transferList").closest(".panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Riwayat Transfer"));
+  $("transactionPanel").querySelector("h2").textContent="Catat Transaksi";
+  $("transactionPanel").querySelector(".muted").textContent="Setiap pemasukan dan pengeluaran langsung memperbarui saldo kas dan tersimpan dalam riwayat.";
+ }
  const today=new Date();$("transactionDate").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+}
+function canManageTransaction(r){
+ return profile?.role==="admin" || (profile?.role==="staff" && r.accountId==="kas_kecil" && r.createdBy===user?.uid);
 }
 function renderTransactions(){
  const box=$("transactionList"),filter=$("transactionFilter").value;
- const rows=transactionRows.filter(r=>filter==="all"||r.type===filter);
+ const rows=transactionRows.filter(r=>!r.voided&&(profile.role!=="staff"||r.type==="expense")&&(filter==="all"||r.type===filter));
  if(!rows.length){box.innerHTML='<p class="muted">Belum ada transaksi pada filter ini.</p>';return;}
  box.innerHTML="";
  rows.forEach(r=>{
@@ -62,8 +95,93 @@ function renderTransactions(){
   const left=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),right=document.createElement("div");
   title.textContent=(r.type==="income"?"Pemasukan · ":"Pengeluaran · ")+(r.category||"Lain-lain")+" · "+label(r.accountId);
   detail.textContent=(r.note||"")+(r.party?" · "+r.party:"")+" · "+(r.transactionDate||stamp(r.createdAt))+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");
-  right.className="amount";right.textContent=(r.type==="income"?"+ ":"− ")+money(r.amount);left.append(title,detail);el.append(left,right);box.append(el);
+  left.append(title,detail);
+  right.style.display="flex";right.style.flexDirection="column";right.style.alignItems="flex-end";right.style.gap="8px";
+  const amount=document.createElement("strong");amount.className="amount";amount.textContent=(r.type==="income"?"+ ":"− ")+money(r.amount);right.append(amount);
+  if(canManageTransaction(r)){
+   const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";
+   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.className="secondary-button";edit.style.padding="7px 12px";
+   edit.addEventListener("click",()=>openTransactionEditor(r));
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Hapus";remove.className="secondary-button";remove.style.padding="7px 12px";remove.style.color="#a33";
+   remove.addEventListener("click",()=>voidTransaction(r));
+   actions.append(edit,remove);right.append(actions);
+  }
+  el.append(left,right);box.append(el);
  });
+}
+function openTransactionEditor(r){
+ const overlay=document.createElement("div");
+ overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;";
+ const panel=document.createElement("div");
+ panel.style.cssText="background:#fff;color:#17251f;width:min(560px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);";
+ const heading=document.createElement("h2");heading.textContent="Edit Transaksi";heading.style.marginTop="0";
+ const info=document.createElement("p");info.className="muted";info.textContent=(r.type==="income"?"Pemasukan":"Pengeluaran")+" · "+label(r.accountId)+" (jenis dan akun tidak dapat diubah)";
+ const form=document.createElement("form");form.style.cssText="display:grid;gap:12px;";
+ function field(labelText,type,value){
+  const wrap=document.createElement("label");wrap.style.cssText="display:grid;gap:6px;font-weight:600;";
+  const caption=document.createElement("span");caption.textContent=labelText;
+  const input=document.createElement("input");input.type=type;input.value=value??"";
+  input.required=true;input.style.cssText="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8dedb;border-radius:10px;font:inherit;";
+  wrap.append(caption,input);form.append(wrap);return input;
+ }
+ const category=field("Kategori","text",r.category||"");
+ const party=field("Nama pihak terkait","text",r.party||"");
+ const amount=field("Nominal (Rp)","number",String(r.amount||""));amount.min="1";amount.step="1";
+ const date=field("Tanggal transaksi","date",r.transactionDate||"");
+ const note=field("Keterangan","text",r.note||"");
+ const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;";
+ const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Batal";cancel.className="secondary-button";
+ const save=document.createElement("button");save.type="submit";save.textContent="Simpan perubahan";save.className="primary-button";
+ cancel.addEventListener("click",()=>overlay.remove());
+ buttons.append(cancel,save);form.append(buttons);panel.append(heading,info,form);overlay.append(panel);document.body.append(overlay);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const next={category:category.value.trim(),party:party.value.trim(),amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
+  if(!next.category||!next.transactionDate||!next.note||!Number.isSafeInteger(next.amount)||next.amount<=0){alert("Lengkapi kategori, tanggal, keterangan, dan nominal rupiah bulat yang valid.");return;}
+  save.disabled=true;save.textContent="Menyimpan…";
+  try{
+   const transactionRef=doc(db,"transactions",r.id),accountRef=doc(db,"accounts",r.accountId),auditRef=doc(collection(db,"auditLogs"));
+   await runTransaction(db,async tx=>{
+    const [ts,as]=await Promise.all([tx.get(transactionRef),tx.get(accountRef)]);
+    if(!ts.exists()||ts.data().voided===true)throw Error("Transaksi sudah tidak aktif atau tidak ditemukan.");
+    const old=ts.data();
+    if(profile.role==="staff"&&(old.createdBy!==user.uid||old.accountId!=="kas_kecil"))throw Error("Staff hanya dapat mengedit transaksi Kas Kecil miliknya.");
+    if(!as.exists())throw Error("Akun kas tidak ditemukan.");
+    const oldEffect=old.type==="income"?Number(old.amount):-Number(old.amount);
+    const newEffect=old.type==="income"?next.amount:-next.amount;
+    const newBalance=Number(as.data().balance||0)-oldEffect+newEffect;
+    if(newBalance<0)throw Error("Saldo kas tidak mencukupi setelah perubahan.");
+    tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
+    tx.update(transactionRef,{...next,updatedAt:serverTimestamp(),updatedBy:user.uid,updatedByEmail:user.email||""});
+    tx.set(auditRef,{action:"transaction_edit",targetId:r.id,accountId:r.accountId,before:{category:old.category||"",party:old.party||"",amount:old.amount,transactionDate:old.transactionDate||"",note:old.note||""},after:next,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
+   });
+   overlay.remove();msg("transactionMessage","Transaksi berhasil diperbarui dan saldo dikoreksi.",true);
+   await loadAccounts();renderAccounts();await loadTransactions();
+  }catch(err){console.error(err);alert(err.message||"Gagal mengubah transaksi.");save.disabled=false;save.textContent="Simpan perubahan";}
+ });
+}
+async function voidTransaction(r){
+ if(!canManageTransaction(r))return alert("Anda tidak memiliki izin menghapus transaksi ini.");
+ if(!confirm("Hapus transaksi ini? Saldo kas akan dikoreksi dan transaksi tetap tersimpan dalam audit sebagai data pembukuan."))return;
+ try{
+  const transactionRef=doc(db,"transactions",r.id),accountRef=doc(db,"accounts",r.accountId),auditRef=doc(collection(db,"auditLogs"));
+  await runTransaction(db,async tx=>{
+   const [ts,as]=await Promise.all([tx.get(transactionRef),tx.get(accountRef)]);
+   if(!ts.exists()||ts.data().voided===true)throw Error("Transaksi sudah dihapus atau tidak ditemukan.");
+   const old=ts.data();
+   if(profile.role==="staff"&&(old.createdBy!==user.uid||old.accountId!=="kas_kecil"))throw Error("Staff hanya dapat menghapus transaksi Kas Kecil miliknya.");
+   if(!as.exists())throw Error("Akun kas tidak ditemukan.");
+   const effect=old.type==="income"?Number(old.amount):-Number(old.amount);
+   const newBalance=Number(as.data().balance||0)-effect;
+   if(newBalance<0)throw Error("Saldo kas tidak valid. Penghapusan dibatalkan.");
+   tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
+   tx.update(transactionRef,{voided:true,voidedAt:serverTimestamp(),voidedBy:user.uid,voidedByEmail:user.email||"",updatedAt:serverTimestamp()});
+   tx.set(auditRef,{action:"transaction_void",targetId:r.id,accountId:r.accountId,before:{type:old.type,category:old.category||"",amount:old.amount,transactionDate:old.transactionDate||"",note:old.note||""},actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
+  });
+  msg("transactionMessage","Transaksi dihapus dari riwayat aktif dan saldo dikoreksi.",true);
+  await loadAccounts();renderAccounts();await loadTransactions();
+ }catch(err){console.error(err);alert(err.message||"Gagal menghapus transaksi.");}
 }
 async function loadTransactions(){
  const box=$("transactionList");box.innerHTML='<p class="muted">Memuat transaksi…</p>';
@@ -88,7 +206,7 @@ async function verify(u){
 }
 $("loginButton").addEventListener("click",async()=>{ $("loginButton").disabled=true;try{await signInWithPopup(auth,provider)}catch(e){console.error(e);$("loginMessage").textContent=e.message||"Login gagal"}finally{$("loginButton").disabled=false}});
 $("logoutButton").addEventListener("click",()=>signOut(auth));
-$("refreshButton").addEventListener("click",async()=>{await loadAccounts();renderAccounts();await loadTransfers()});
+$("refreshButton").addEventListener("click",async()=>{await loadAccounts();renderAccounts();await loadTransfers();});
 $("openingForm").addEventListener("submit",async e=>{
  e.preventDefault();if(profile?.role!=="admin")return;
  const b=Number($("openingBig").value),k=Number($("openingSmall").value);
@@ -114,7 +232,7 @@ $("transactionFilter").addEventListener("change",renderTransactions);
 $("refreshTransactionsButton").addEventListener("click",loadTransactions);
 $("transactionForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!profile||!user)return;
- const type=$("transactionType").value,accountId=profile.role==="staff"?"kas_kecil":$("transactionAccount").value;
+ const type=profile.role==="staff"?"expense":$("transactionType").value,accountId=profile.role==="staff"?"kas_kecil":$("transactionAccount").value;
  const category=$("transactionCategory").value,party=$("transactionParty").value.trim(),amount=Number($("transactionAmount").value),transactionDate=$("transactionDate").value,note=$("transactionNote").value.trim();
  if(!["income","expense"].includes(type))return msg("transactionMessage","Jenis transaksi tidak valid.");
  if(!Number.isSafeInteger(amount)||amount<=0)return msg("transactionMessage","Nominal harus angka rupiah bulat lebih dari nol.");
@@ -131,7 +249,7 @@ $("transactionForm").addEventListener("submit",async e=>{
    tx.set(transactionRef,{type,accountId,category,party,amount,transactionDate,note,createdBy:user.uid,createdByEmail:user.email||"",createdAt:serverTimestamp()});
    tx.set(auditRef,{action:type==="income"?"transaction_income":"transaction_expense",targetId:transactionRef.id,accountId,amount,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
   });
-  $("transactionForm").reset();configureTransactionForm();msg("transactionMessage","Transaksi berhasil disimpan dan saldo diperbarui.",true);
+  $("transactionForm").reset();configureTransactionForm();msg("transactionMessage","Pengeluaran berhasil dicatat dan saldo Kas Kecil diperbarui.",true);
   await loadAccounts();renderAccounts();await loadTransactions();
  }catch(err){console.error(err);msg("transactionMessage",err.message||"Transaksi gagal disimpan.");}
  finally{btn.disabled=false;}
