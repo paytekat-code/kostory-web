@@ -45,6 +45,22 @@
             <input name="name" autocomplete="name" required maxlength="100" placeholder="Nama sesuai identitas">
           </label>
           <label class="field">
+            <span>Jenis kelamin <b>*</b></span>
+            <select name="gender" required>
+              <option value="">Pilih jenis kelamin</option>
+              <option>Pria</option>
+              <option>Wanita</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Status pernikahan <b>*</b></span>
+            <select name="maritalStatus" required>
+              <option value="">Pilih status pernikahan</option>
+              <option>Single</option>
+              <option>Menikah</option>
+            </select>
+          </label>
+          <label class="field">
             <span>Tanggal lahir <b>*</b></span>
             <input name="birthDate" type="date" autocomplete="bday" required>
           </label>
@@ -71,6 +87,27 @@
           <label class="field">
             <span>Perusahaan / Instansi / Sekolah / Universitas <b>*</b></span>
             <input name="company" autocomplete="organization" required maxlength="150" placeholder="Nama tempat bekerja atau belajar">
+          </label>
+          <label class="field">
+            <span>Merokok / Vaping? <b>*</b></span>
+            <select name="smoking" required>
+              <option value="">Pilih jawaban</option>
+              <option value="Ya">Ya</option>
+              <option value="Tidak">Tidak</option>
+            </select>
+            <small class="field-hint">Merokok/Vaping hanya di tempat yang diperbolehkan.</small>
+          </label>
+          <label class="field">
+            <span>Adakah penyakit khusus? <b>*</b></span>
+            <select name="hasSpecialDisease" id="has-special-disease" required>
+              <option value="">Pilih jawaban</option>
+              <option value="Ada">Ada</option>
+              <option value="Tidak ada">Tidak ada</option>
+            </select>
+          </label>
+          <label class="field conditional-field" id="disease-detail-field" hidden>
+            <span>Sebutkan penyakit khusus <b>*</b></span>
+            <input name="specialDisease" id="special-disease" maxlength="300" placeholder="Sebutkan">
           </label>
         </section>
 
@@ -109,11 +146,31 @@
             </select>
           </label>
           <label class="field">
-            <span>Teman sekamar</span>
-            <select name="roommate">
-              <option>Tidak ada</option><option>Suami</option><option>Istri</option>
+            <span>Partner sekamar</span>
+            <select name="roommate" id="roommate">
+              <option value="Tidak ada">Tidak ada</option><option>Suami</option><option>Istri</option>
               <option>Orangtua</option><option>Anak</option><option>Adik</option><option>Kakak</option>
             </select>
+          </label>
+          <label class="field conditional-field" id="partner-name-field" hidden>
+            <span>Nama partner <b>*</b></span>
+            <input name="partnerName" id="partner-name" maxlength="100" placeholder="Isi nama partner">
+          </label>
+          <label class="field conditional-field" id="partner-phone-field" hidden>
+            <span>No. telepon partner <b>*</b></span>
+            <input name="partnerPhone" id="partner-phone" type="tel" inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx">
+          </label>
+          <label class="field">
+            <span>Membawa elektronik / perlengkapan kamar? <b>*</b></span>
+            <select name="bringsElectronics" id="brings-electronics" required>
+              <option value="">Pilih jawaban</option>
+              <option value="Ya">Ya</option>
+              <option value="Tidak">Tidak</option>
+            </select>
+          </label>
+          <label class="field conditional-field" id="electronics-detail-field" hidden>
+            <span>Sebutkan elektronik / perlengkapan kamar <b>*</b></span>
+            <textarea name="electronicsDetails" id="electronics-details" rows="2" maxlength="500" placeholder="Sebutkan"></textarea>
           </label>
         </section>
 
