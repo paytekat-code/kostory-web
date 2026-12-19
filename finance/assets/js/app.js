@@ -151,7 +151,6 @@ function openTransactionEditor(r){
     const oldEffect=old.type==="income"?Number(old.amount):-Number(old.amount);
     const newEffect=old.type==="income"?next.amount:-next.amount;
     const newBalance=Number(as.data().balance||0)-oldEffect+newEffect;
-    if(newBalance<0)throw Error("Saldo kas tidak mencukupi setelah perubahan.");
     tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
     tx.update(transactionRef,{...next,updatedAt:serverTimestamp(),updatedBy:user.uid,updatedByEmail:user.email||""});
     tx.set(auditRef,{action:"transaction_edit",targetId:r.id,accountId:r.accountId,before:{category:old.category||"",party:old.party||"",amount:old.amount,transactionDate:old.transactionDate||"",note:old.note||""},after:next,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
@@ -174,7 +173,6 @@ async function voidTransaction(r){
    if(!as.exists())throw Error("Akun kas tidak ditemukan.");
    const effect=old.type==="income"?Number(old.amount):-Number(old.amount);
    const newBalance=Number(as.data().balance||0)-effect;
-   if(newBalance<0)throw Error("Saldo kas tidak valid. Penghapusan dibatalkan.");
    tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
    tx.update(transactionRef,{voided:true,voidedAt:serverTimestamp(),voidedBy:user.uid,voidedByEmail:user.email||"",updatedAt:serverTimestamp()});
    tx.set(auditRef,{action:"transaction_void",targetId:r.id,accountId:r.accountId,before:{type:old.type,category:old.category||"",amount:old.amount,transactionDate:old.transactionDate||"",note:old.note||""},actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
@@ -244,7 +242,6 @@ $("transactionForm").addEventListener("submit",async e=>{
   await runTransaction(db,async tx=>{
    const snap=await tx.get(accountRef);if(!snap.exists())throw Error("Akun kas tidak ditemukan.");
    const current=Number(snap.data().balance||0),next=type==="income"?current+amount:current-amount;
-   if(type==="expense"&&current<amount)throw Error("Saldo kas tidak mencukupi.");
    tx.update(accountRef,{balance:next,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
    tx.set(transactionRef,{type,accountId,category,party,amount,transactionDate,note,createdBy:user.uid,createdByEmail:user.email||"",createdAt:serverTimestamp()});
    tx.set(auditRef,{action:type==="income"?"transaction_income":"transaction_expense",targetId:transactionRef.id,accountId,amount,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
