@@ -65,7 +65,7 @@ service cloud.firestore {
   }
 
   match /transactions/{transactionId}{
-   allow read: if isAdmin() || (isStaff() && resource.data.accountId == 'kas_kecil' && resource.data.createdBy == request.auth.uid);
+   allow read: if isAdmin() || (isStaff() && resource.data.accountId == 'kas_kecil');
    allow create: if activeUser()
     && request.resource.data.createdBy == request.auth.uid
     && request.resource.data.type in ['income','expense']
@@ -74,17 +74,6 @@ service cloud.firestore {
     && request.resource.data.amount is int && request.resource.data.amount > 0
     && request.resource.data.category is string
     && request.resource.data.note is string
-    && request.resource.data.itemId is string
-    && exists(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId))
-    && get(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId)).data.active == true
-    && request.resource.data.itemName is string
-    && request.resource.data.quantity is number && request.resource.data.quantity > 0
-    && request.resource.data.unit is string
-    && request.resource.data.unitPrice is int && request.resource.data.unitPrice >= 0
-    && (request.resource.data.supplierId == '' ||
-      (request.resource.data.supplierId is string
-       && exists(/databases/$(database)/documents/masterSuppliers/$(request.resource.data.supplierId))))
-    && request.resource.data.amount == math.round(request.resource.data.quantity * request.resource.data.unitPrice)
     && getAfter(/databases/$(database)/documents/accounts/$(request.resource.data.accountId)).data.lastTransactionId == transactionId;
    allow update: if activeUser()
     && !isVoided(resource.data)
@@ -92,21 +81,15 @@ service cloud.firestore {
     && request.resource.data.accountId == resource.data.accountId
     && request.resource.data.type == resource.data.type
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-     'category','party','amount','transactionDate','note','itemId','itemName','supplierId','supplierName','quantity','unit','unitPrice',
-     'updatedAt','updatedBy','updatedByEmail',
-     'voided','voidedAt','voidedBy','voidedByEmail'
+     'category', 'party', 'amount', 'transactionDate', 'note',
+  'itemId', 'itemName', 'supplierId', 'supplierName',
+  'quantity', 'unit', 'unitPrice',
+  'updatedAt', 'updatedBy', 'updatedByEmail',
+  'voided', 'voidedAt', 'voidedBy', 'voidedByEmail'
     ])
     && request.resource.data.amount is int && request.resource.data.amount > 0
     && request.resource.data.category is string
     && request.resource.data.note is string
-    && (!('itemId' in request.resource.data) ||
-      (request.resource.data.itemId is string
-       && exists(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId))
-       && request.resource.data.itemName is string
-       && request.resource.data.quantity is number && request.resource.data.quantity > 0
-       && request.resource.data.unit is string
-       && request.resource.data.unitPrice is int && request.resource.data.unitPrice >= 0
-       && request.resource.data.amount == math.round(request.resource.data.quantity * request.resource.data.unitPrice)))
     && getAfter(/databases/$(database)/documents/accounts/$(resource.data.accountId)).data.lastTransactionId == transactionId
     && (isAdmin() || (isStaff()
       && resource.data.accountId == 'kas_kecil'
@@ -115,38 +98,52 @@ service cloud.firestore {
       && resource.data.createdBy == request.auth.uid));
    allow delete: if false;
   }
+    // MASTER BARANG / JASA
+    match /masterItems/{itemId} {
+      allow read: if activeUser()
+        && (isAdmin() || (isStaff() && resource.data.active == true));
 
-  
-  match /masterItems/{itemId}{
-   allow read: if activeUser();
-   allow create: if isAdmin()
-    && request.resource.data.name is string && request.resource.data.name.size() > 0
-    && request.resource.data.unit is string
-    && request.resource.data.defaultPrice is int && request.resource.data.defaultPrice >= 0
-    && request.resource.data.active == true
-    && request.resource.data.createdBy == request.auth.uid;
-   allow update: if isAdmin()
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','unit','defaultPrice','active','updatedAt','updatedBy'])
-    && request.resource.data.name is string && request.resource.data.name.size() > 0
-    && request.resource.data.unit is string
-    && request.resource.data.defaultPrice is int && request.resource.data.defaultPrice >= 0;
-   allow delete: if false;
-  }
-  match /masterSuppliers/{supplierId}{
-   allow read: if activeUser();
-   allow create: if isAdmin()
-    && request.resource.data.name is string && request.resource.data.name.size() > 0
-    && request.resource.data.contact is string
-    && request.resource.data.active == true
-    && request.resource.data.createdBy == request.auth.uid;
-   allow update: if isAdmin()
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','contact','active','updatedAt','updatedBy'])
-    && request.resource.data.name is string && request.resource.data.name.size() > 0
-    && request.resource.data.contact is string;
-   allow delete: if false;
-  }
+      allow create: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.unit is string
+        && request.resource.data.defaultPrice is int
+        && request.resource.data.defaultPrice >= 0
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid;
 
- match /settings/{document=**}{
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'unit', 'defaultPrice', 'active', 'updatedAt', 'updatedBy'])
+        && request.resource.data.name is string
+        && request.resource.data.unit is string
+        && request.resource.data.defaultPrice is int
+        && request.resource.data.defaultPrice >= 0
+        && request.resource.data.active is bool;
+
+      allow delete: if false;
+    }
+
+    // MASTER SUPPLIER / PENERIMA
+    match /masterSuppliers/{supplierId} {
+      allow read: if activeUser()
+        && (isAdmin() || (isStaff() && resource.data.active == true));
+
+      allow create: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.contact is string
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'contact', 'active', 'updatedAt', 'updatedBy'])
+        && request.resource.data.name is string
+        && request.resource.data.contact is string
+        && request.resource.data.active is bool;
+
+      allow delete: if false;
+    }
+  match /settings/{document=**}{
    allow read: if activeUser();
    allow write: if isAdmin();
   }
