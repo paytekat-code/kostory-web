@@ -2,7 +2,7 @@
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10251d"><link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./assets/css/styles.css?v=build05-report-search1"><title>Kostory Finance</title>
+<link rel="stylesheet" href="./assets/css/styles.css?v=build05-revision2"><title>Kostory Finance</title>
 </head><body><main class="shell">
 <header><a class="brand" href="./"><b>K</b><span><strong>KOSTORY</strong><small>FINANCE · PUSAT</small></span></a>
 <div><span id="roleBadge" class="badge hidden"></span> <button id="logoutButton" class="quiet hidden">Keluar</button></div></header>
@@ -12,46 +12,45 @@
 <button id="loginButton" class="primary wide"><span class="google">G</span> Masuk dengan Google</button>
 <p id="loginMessage" class="message"></p><p class="foot">Akses hanya untuk pengguna pusat yang diotorisasi.</p></section>
 <section id="appView" class="hidden">
+<div id="masterModalOverlay" class="modal-overlay hidden"><div class="modal-dialog"><div class="modal-head"><h2>Master Barang & Supplier</h2><button class="quiet" type="button" data-close="masterModalOverlay">Tutup</button></div><div id="masterModalMount"></div></div></div>
+<div id="itemFormModal" class="modal-overlay hidden"><div class="modal-dialog"><div class="modal-head"><h2>Tambah Barang/Jasa</h2><button class="quiet" type="button" data-close="itemFormModal">Tutup</button></div><div id="itemFormMount"></div></div></div>
+<div id="supplierFormModal" class="modal-overlay hidden"><div class="modal-dialog"><div class="modal-head"><h2>Tambah Supplier/Penerima</h2><button class="quiet" type="button" data-close="supplierFormModal">Tutup</button></div><div id="supplierFormMount"></div></div></div>
 <div class="heading"><div><p class="eyebrow">FINANCE · KANTOR PUSAT</p><h1>Ringkasan Keuangan</h1><p id="userGreeting" class="muted"></p></div></div>
 <div id="statusNotice" class="notice">BUILD 04 · Transaksi dan Master Data Kostory Pusat</div>
 <div class="cards">
 <article class="card dark"><small>Kas yang dapat Anda akses</small><strong id="accessibleCashValue">Memuat…</strong><small id="accessibleCashNote"></small></article>
 <article class="card"><small>Kas Besar</small><strong id="bigCashValue">—</strong><small id="bigCashNote">Dikelola Admin Pusat</small></article>
 <article class="card"><small>Kas Kecil</small><strong id="smallCashValue">—</strong><small>Satu kas operasional bersama</small></article></div>
-<div class="quick-actions"><button id="openTransferModal" class="quiet hidden" type="button">Transfer Antar Kas</button><button id="openMasterModal" class="quiet hidden" type="button">Master Barang/Jasa & Supplier</button></div>\n<section id="openingPanel" class="panel hidden"><p class="eyebrow">PENGATURAN AWAL</p><h2>Saldo Awal Kas</h2>
+<section id="openingPanel" class="panel hidden"><p class="eyebrow">PENGATURAN AWAL</p><h2>Saldo Awal Kas</h2>
 <p class="muted">Masukkan saldo aktual saat sistem mulai digunakan. Pengaturan hanya satu kali.</p>
 <form id="openingForm" class="form">
 <label>Saldo awal Kas Besar (Rp)<input id="openingBig" type="number" min="0" step="1" value="0" required></label>
 <label>Saldo awal Kas Kecil (Rp)<input id="openingSmall" type="number" min="0" step="1" value="0" required></label>
 <button class="primary" type="submit">Simpan saldo awal</button></form><p id="openingMessage" class="message"></p></section>
-<section id="transferPanel" class="panel hidden"><p class="eyebrow">PEMINDAHAN DANA</p><h2>Transfer Antarkas</h2>
+<div class="quick-actions"><button id="openTransferModal" class="quiet hidden" type="button">Transfer Antar Kas</button><button id="openMasterModal" class="quiet hidden" type="button">Master Barang & Supplier</button></div>
+<div id="transferModalContent" class="modal-overlay hidden"><div class="modal-dialog"><div class="modal-head"><h2>Transfer Antar Kas</h2><button class="quiet" type="button" data-close="transferModalContent">Tutup</button></div><section id="transferPanel" class="panel hidden"><p class="eyebrow">PEMINDAHAN DANA</p><h2>Transfer Antarkas</h2>
 <form id="transferForm" class="form">
 <label>Dari kas<select id="fromAccount"><option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option></select></label>
 <label>Ke kas<select id="toAccount"><option value="kas_kecil">Kas Kecil</option><option value="kas_besar">Kas Besar</option></select></label>
 <label>Nominal transfer (Rp)<input id="transferAmount" type="number" min="1" step="1" placeholder="Contoh: 500000" required></label>
 <label>Keterangan<input id="transferNote" maxlength="180" placeholder="Pengisian kas operasional" required></label>
-<button id="transferButton" class="primary" type="submit">Simpan transfer</button></form><p id="transferMessage" class="message"></p></section>
-<section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transfer</h2></div><button id="refreshButton" class="quiet">Muat ulang</button></div>
-<div id="transferList"><p class="muted">Memuat riwayat…</p></div></section>
+<button id="transferButton" class="primary" type="submit">Simpan transfer</button></form><p id="transferMessage" class="message"></p></section><section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transfer</h2></div><button id="refreshButton" class="quiet">Muat ulang</button></div>
+<div id="transferList"><p class="muted">Memuat riwayat…</p></div></section></div>
+
 
 
 <section id="masterPanel" class="panel hidden">
  <p class="eyebrow">DATA REFERENSI · ADMIN</p><h2>Master Barang & Supplier</h2>
- <p class="muted">Hanya Admin yang dapat menambah, mengubah, atau menonaktifkan data master. Staff hanya dapat memilih data aktif.</p>
- <div class="form">
-  <label>Nama barang/jasa<input id="masterItemName" maxlength="120" placeholder="Contoh: Lampu LED 12W"></label>
-  <label>Satuan default<input id="masterItemUnit" maxlength="30" placeholder="Contoh: buah, kg, bulan"></label>
-  <label>Harga referensi (Rp)<input id="masterItemPrice" type="number" min="0" step="1" placeholder="Contoh: 35000"></label>
-  <button id="saveItemButton" class="primary" type="button">Tambah barang/jasa</button>
- </div><p id="itemMasterMessage" class="message"></p>
- <div id="itemMasterList"></div>
- <hr style="border:0;border-top:1px solid #edf0ec;margin:22px 0">
- <div class="form">
-  <label>Nama supplier/penerima<input id="masterSupplierName" maxlength="120" placeholder="Nama toko / supplier / penerima"></label>
-  <label>Kontak (opsional)<input id="masterSupplierContact" maxlength="100" placeholder="No. telepon atau keterangan"></label>
-  <button id="saveSupplierButton" class="primary" type="button">Tambah supplier/penerima</button>
- </div><p id="supplierMasterMessage" class="message"></p>
- <div id="supplierMasterList"></div>
+ <p class="muted">Kelola data referensi. Staff hanya dapat memilih data aktif.</p>
+ <div class="master-actions"><button id="openItemForm" class="quiet" type="button">+ Tambah Barang/Jasa</button><button id="openSupplierForm" class="quiet" type="button">+ Tambah Supplier/Penerima</button></div>
+ <h3>Barang/Jasa</h3><div id="itemMasterList"></div>
+ <h3>Supplier/Penerima</h3><div id="supplierMasterList"></div>
+ <div id="itemAddForm" class="hidden">
+  <div class="form"><label>Nama barang/jasa<input id="masterItemName" maxlength="120" placeholder="Contoh: Lampu LED 12W"></label><label>Satuan default<input id="masterItemUnit" maxlength="30" placeholder="Contoh: buah, kg, bulan"></label><label>Harga referensi (Rp)<input id="masterItemPrice" type="number" min="0" step="1" placeholder="Contoh: 35000"></label><button id="saveItemButton" class="primary" type="button">Simpan barang/jasa</button></div><p id="itemMasterMessage" class="message"></p>
+ </div>
+ <div id="supplierAddForm" class="hidden">
+  <div class="form"><label>Nama supplier/penerima<input id="masterSupplierName" maxlength="120" placeholder="Nama toko / supplier / penerima"></label><label>Kontak (opsional)<input id="masterSupplierContact" maxlength="100" placeholder="No. telepon atau keterangan"></label><button id="saveSupplierButton" class="primary" type="button">Simpan supplier/penerima</button></div><p id="supplierMasterMessage" class="message"></p>
+ </div>
 </section>
 
 <section id="transactionPanel" class="panel">
@@ -61,8 +60,8 @@
   <label>Jenis transaksi<select id="transactionType" required><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label>
   <label>Simpan ke kas<select id="transactionAccount" required><option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option></select></label>
   <label>Kategori<select id="transactionCategory" required><option value="Pendapatan sewa">Pendapatan sewa</option><option value="Pendapatan lain">Pendapatan lain</option><option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option></select></label>
-  <label>Cari barang/jasa<input id="transactionItemSearch" type="search" placeholder="Ketik nama barang/jasa..." autocomplete="off"><select id="transactionItem" required><option value="">Pilih barang/jasa</option></select></label>
-  <label>Cari supplier/penerima<input id="transactionSupplierSearch" type="search" placeholder="Ketik nama supplier/penerima..." autocomplete="off"><select id="transactionSupplier"><option value="">Pilih supplier/penerima (opsional)</option></select></label>
+  <label class="search-label">Cari barang/jasa<input id="transactionItemSearch" type="search" placeholder="Ketik nama barang/jasa..." autocomplete="off"><div id="itemSuggestions" class="suggestions hidden"></div><select id="transactionItem" required class="hidden"><option value="">Pilih barang/jasa</option></select></label>
+  <label class="search-label">Cari supplier/penerima<input id="transactionSupplierSearch" type="search" placeholder="Ketik nama supplier/penerima..." autocomplete="off"><div id="supplierSuggestions" class="suggestions hidden"></div><select id="transactionSupplier" class="hidden"><option value="">Pilih supplier/penerima (opsional)</option></select></label>
   <label>Volume<input id="transactionQuantity" type="number" min="0.001" step="0.001" value="1" required></label>
   <label>Satuan<input id="transactionUnit" maxlength="30" placeholder="buah / kg / bulan" required></label>
   <label>Harga satuan aktual (Rp)<input id="transactionUnitPrice" type="number" min="0" step="1" required></label>
@@ -73,25 +72,26 @@
   <button id="transactionButton" class="primary" type="submit">Simpan transaksi</button>
  </form><p id="transactionMessage" class="message"></p>
 </section>
-<section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transaksi</h2></div><button id="refreshTransactionsButton" class="quiet" type="button">Muat ulang</button></div>
-
- <div class="report-tools">
-  <div class="form">
-   <label>Periode laporan<select id="periodPreset"><option value="month">Bulan ini</option><option value="previous">Bulan lalu</option><option value="3months">3 bulan terakhir</option><option value="6months">6 bulan terakhir</option><option value="year">1 tahun</option><option value="custom">Rentang tanggal</option><option value="all">Semua data</option></select></label>
-   <label>Tahun laporan<select id="reportYear"><option value="">Otomatis</option></select></label>
-   <label>Dari tanggal<input id="dateFrom" type="date"></label><label>Sampai tanggal<input id="dateTo" type="date"></label>
-  </div>
-  <div class="report-cards">
-   <article><small>Total pemasukan</small><strong id="periodIncome">Rp0</strong></article>
-   <article><small>Total pengeluaran</small><strong id="periodExpense">Rp0</strong></article>
-   <article><small>Selisih / laba-rugi</small><strong id="periodProfit">Rp0</strong></article>
-  </div>
-  <div class="export-row"><span id="periodCount" class="muted">0 transaksi</span><div><button id="exportExcelButton" class="quiet" type="button">Ekspor Excel</button> <button id="exportPdfButton" class="quiet" type="button">Ekspor PDF</button></div></div>
+<section class="panel report-panel">
+ <div class="panel-head"><div><p class="eyebrow">LAPORAN KEUANGAN</p><h2>Ringkasan Keuangan</h2><p id="reportPeriodLabel" class="muted">Bulan berjalan</p></div><button id="openPeriodModal" class="quiet" type="button">Ubah Periode</button></div>
+ <div class="report-cards">
+  <article><small>Total Pemasukan</small><strong id="periodIncome">Rp0</strong></article>
+  <article><small>Total Pengeluaran</small><strong id="periodExpense">Rp0</strong></article>
+  <article class="profit-card"><small>Selisih Laba / Rugi</small><strong id="periodProfit">Rp0</strong></article>
  </div>
-\n <div class="form"><label>Filter jenis<select id="transactionFilter"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label></div>
+</section>
+<div id="periodModal" class="modal-overlay hidden"><div class="modal-dialog">
+ <div class="modal-head"><h2>Pilih Periode Laporan</h2><button id="closePeriodModal" class="quiet" type="button">Tutup</button></div>
+ <label>Periode<select id="periodPreset"><option value="month">Bulan berjalan</option><option value="previous">Bulan lalu</option><option value="3months">3 bulan terakhir</option><option value="6months">6 bulan terakhir</option><option value="year">Tahunan</option><option value="custom">Rentang tanggal</option></select></label>
+ <div id="yearPickerWrap" class="hidden"><label>Pilih tahun<select id="reportYear"></select></label></div>
+ <div id="datePickerWrap" class="hidden"><div class="form"><label>Dari tanggal<input id="dateFrom" type="date"></label><label>Sampai tanggal<input id="dateTo" type="date"></label></div></div>
+ <button id="applyPeriod" class="primary" type="button">Terapkan Periode</button>
+</div></div>
+\n<section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transaksi</h2></div><button id="refreshTransactionsButton" class="quiet" type="button">Muat ulang</button></div>
+ <div class="form"><label>Filter jenis<select id="transactionFilter"><option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label></div>
  <div id="transactionList"><p class="muted">Belum ada transaksi.</p></div>
 </section>
 
 <section class="panel"><p class="eyebrow">AKSES PENGGUNA</p><h2>Akun Anda</h2><p><strong id="profileName">—</strong><br><span id="profileEmail" class="muted"></span></p><p id="permissionText" class="muted"></p></section>
 </section><footer>© <span id="year"></span> Kostory Finance · Kantor Pusat</footer></main>
-<script type="module" src="./assets/js/app.js?v=build05-report-search1"></script></body></html>
+<script type="module" src="./assets/js/app.js?v=build05-revision2"></script></body></html>
