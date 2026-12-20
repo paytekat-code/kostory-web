@@ -1,4 +1,4 @@
-const CACHE_NAME="kostory-finance-build05-revision2";
+const CACHE_NAME="kostory-finance-build05-stable-modal1";
 const CORE=["./","./index.html","./manifest.webmanifest","./assets/css/styles.css", "./assets/js/app.js", "./assets/js/firebase.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim()});
