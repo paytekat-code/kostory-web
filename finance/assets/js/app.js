@@ -230,10 +230,17 @@ function openTransactionEditor(r){
  const category=selectField("Kategori",categoryOptions,r.category||"","Pilih kategori");
  const itemChoices=masterItems.filter(x=>x.active!==false).map(x=>({value:x.id,label:x.name}));
  const supplierChoices=masterSuppliers.filter(x=>x.active!==false).map(x=>({value:x.id,label:x.name}));
+ const matchedItem=masterItems.find(x=>x.id===r.itemId)||masterItems.find(x=>(x.name||"").trim().toLowerCase()===(r.itemName||"").trim().toLowerCase());
+ const matchedSupplier=masterSuppliers.find(x=>x.id===r.supplierId)||masterSuppliers.find(x=>(x.name||"").trim().toLowerCase()===(r.supplierName||r.party||"").trim().toLowerCase());
+ const hasItemDetails=!!(r.itemId||r.itemName||r.quantity!==undefined||r.unit||r.unitPrice!==undefined);
  let itemSelect=null,supplierSelect=null,quantity=null,unit=null,unitPrice=null,amount;
- if(r.itemId){
-  itemSelect=selectField("Barang/jasa",itemChoices,r.itemId,"Pilih barang/jasa");
-  supplierSelect=selectField("Nama pihak terkait / Supplier",supplierChoices,r.supplierId||"","Pilih supplier/penerima (opsional)");
+ if(hasItemDetails){
+  const editItemChoices=[...itemChoices];
+  if(matchedItem&&!editItemChoices.some(x=>x.value===matchedItem.id))editItemChoices.push({value:matchedItem.id,label:matchedItem.name});
+  itemSelect=selectField("Barang/jasa",editItemChoices,matchedItem?.id||"","Pilih barang/jasa");
+  const editSupplierChoices=[...supplierChoices];
+  if(matchedSupplier&&!editSupplierChoices.some(x=>x.value===matchedSupplier.id))editSupplierChoices.push({value:matchedSupplier.id,label:matchedSupplier.name});
+  supplierSelect=selectField("Nama pihak terkait / Supplier",editSupplierChoices,matchedSupplier?.id||"","Pilih supplier/penerima (opsional)");
   supplierSelect.required=false;
   quantity=field("Volume","number",String(r.quantity??1));quantity.min="0.001";quantity.step="0.001";
   unit=field("Satuan","text",r.unit||"");
@@ -258,8 +265,8 @@ function openTransactionEditor(r){
  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
  form.addEventListener("submit",async e=>{
   e.preventDefault();
-  const next={category:category.value,party:"",amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
-  if(r.itemId){
+  const next={category:category.value,party:r.party||"",amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
+  if(hasItemDetails){
    const selectedItem=masterItems.find(x=>x.id===itemSelect.value);
    const selectedSupplier=masterSuppliers.find(x=>x.id===supplierSelect.value);
    if(!selectedItem){alert("Pilih barang/jasa dari master data.");return;}
