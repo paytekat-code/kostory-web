@@ -1,38 +1,160 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function signedIn(){return request.auth != null;}
-  function profileExists(){return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));}
-  function myProfile(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
-  function activeUser(){return profileExists() && myProfile().active == true && myProfile().email.lower() == request.auth.token.email.lower();}
-  function isAdmin(){return activeUser() && myProfile().role == 'admin';}
-  function isStaff(){return activeUser() && myProfile().role == 'staff';}
+  function signedIn(){ return request.auth != null; }
+  function profileExists(){
+   return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+  }
+  function myProfile(){
+   return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+  }
+  function activeUser(){
+   return profileExists()
+    && myProfile().active == true
+    && myProfile().email.lower() == request.auth.token.email.lower();
+  }
+  function isAdmin(){ return activeUser() && myProfile().role == 'admin'; }
+  function isStaff(){ return activeUser() && myProfile().role == 'staff'; }
+  function isVoided(t){
+   return ('voided' in t) && t.voided == true;
+  }
+  function effect(t){
+   return isVoided(t) ? 0 : (t.type == 'income' ? t.amount : -t.amount);
+  }
+
   match /users/{uid}{
    allow read: if isAdmin() || (activeUser() && request.auth.uid == uid);
-   allow create,update,delete: if isAdmin();
+   allow create, update, delete: if isAdmin();
   }
+
   match /accounts/{accountId}{
    allow read: if isAdmin() || (isStaff() && accountId == 'kas_kecil');
-   allow create,update: if isAdmin();
+   allow create: if isAdmin();
+   allow update: if isAdmin() || (
+    isStaff()
+    && accountId == 'kas_kecil'
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','updatedAt','lastTransactionId'])
+    && request.resource.data.lastTransactionId is string
+    && existsAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId))
+    && getAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data.accountId == 'kas_kecil'
+    && getAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data.createdBy == request.auth.uid
+    && (
+     (!exists(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId))
+      && !isVoided(getAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data)
+      && request.resource.data.balance == resource.data.balance + effect(getAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data))
+     ||
+     (exists(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId))
+      && get(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data.createdBy == request.auth.uid
+      && request.resource.data.balance == resource.data.balance
+       - effect(get(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data)
+       + effect(getAfter(/databases/$(database)/documents/transactions/$(request.resource.data.lastTransactionId)).data))
+    )
+   );
    allow delete: if false;
   }
+
   match /transfers/{transferId}{
    allow read: if isAdmin() || (isStaff() && resource.data.toAccountId == 'kas_kecil');
    allow create: if isAdmin()
     && request.resource.data.createdBy == request.auth.uid
-    && request.resource.data.amount is int
-    && request.resource.data.amount > 0
+    && request.resource.data.amount is int && request.resource.data.amount > 0
     && request.resource.data.fromAccountId in ['kas_besar','kas_kecil']
     && request.resource.data.toAccountId in ['kas_besar','kas_kecil']
     && request.resource.data.fromAccountId != request.resource.data.toAccountId;
-   allow update,delete: if false;
+   allow update, delete: if false;
   }
-  match /settings/{document=**}{allow read: if activeUser();allow write: if isAdmin();}
+
+  match /transactions/{transactionId}{
+   allow read: if isAdmin() || (isStaff() && resource.data.accountId == 'kas_kecil' && resource.data.createdBy == request.auth.uid);
+   allow create: if activeUser()
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.type in ['income','expense']
+    && (isAdmin() || (isStaff() && request.resource.data.type == 'expense'))
+    && request.resource.data.accountId in (isAdmin() ? ['kas_besar','kas_kecil'] : ['kas_kecil'])
+    && request.resource.data.amount is int && request.resource.data.amount > 0
+    && request.resource.data.category is string
+    && request.resource.data.note is string
+    && request.resource.data.itemId is string
+    && exists(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId))
+    && get(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId)).data.active == true
+    && request.resource.data.itemName is string
+    && request.resource.data.quantity is number && request.resource.data.quantity > 0
+    && request.resource.data.unit is string
+    && request.resource.data.unitPrice is int && request.resource.data.unitPrice >= 0
+    && (request.resource.data.supplierId == '' ||
+      (request.resource.data.supplierId is string
+       && exists(/databases/$(database)/documents/masterSuppliers/$(request.resource.data.supplierId))))
+    && request.resource.data.amount == math.round(request.resource.data.quantity * request.resource.data.unitPrice)
+    && getAfter(/databases/$(database)/documents/accounts/$(request.resource.data.accountId)).data.lastTransactionId == transactionId;
+   allow update: if activeUser()
+    && !isVoided(resource.data)
+    && request.resource.data.createdBy == resource.data.createdBy
+    && request.resource.data.accountId == resource.data.accountId
+    && request.resource.data.type == resource.data.type
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+     'category','party','amount','transactionDate','note','itemId','itemName','supplierId','supplierName','quantity','unit','unitPrice',
+     'updatedAt','updatedBy','updatedByEmail',
+     'voided','voidedAt','voidedBy','voidedByEmail'
+    ])
+    && request.resource.data.amount is int && request.resource.data.amount > 0
+    && request.resource.data.category is string
+    && request.resource.data.note is string
+    && (!('itemId' in request.resource.data) ||
+      (request.resource.data.itemId is string
+       && exists(/databases/$(database)/documents/masterItems/$(request.resource.data.itemId))
+       && request.resource.data.itemName is string
+       && request.resource.data.quantity is number && request.resource.data.quantity > 0
+       && request.resource.data.unit is string
+       && request.resource.data.unitPrice is int && request.resource.data.unitPrice >= 0
+       && request.resource.data.amount == math.round(request.resource.data.quantity * request.resource.data.unitPrice)))
+    && getAfter(/databases/$(database)/documents/accounts/$(resource.data.accountId)).data.lastTransactionId == transactionId
+    && (isAdmin() || (isStaff()
+      && resource.data.accountId == 'kas_kecil'
+      && resource.data.type == 'expense'
+      && request.resource.data.type == 'expense'
+      && resource.data.createdBy == request.auth.uid));
+   allow delete: if false;
+  }
+
+  
+  match /masterItems/{itemId}{
+   allow read: if activeUser();
+   allow create: if isAdmin()
+    && request.resource.data.name is string && request.resource.data.name.size() > 0
+    && request.resource.data.unit is string
+    && request.resource.data.defaultPrice is int && request.resource.data.defaultPrice >= 0
+    && request.resource.data.active == true
+    && request.resource.data.createdBy == request.auth.uid;
+   allow update: if isAdmin()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','unit','defaultPrice','active','updatedAt','updatedBy'])
+    && request.resource.data.name is string && request.resource.data.name.size() > 0
+    && request.resource.data.unit is string
+    && request.resource.data.defaultPrice is int && request.resource.data.defaultPrice >= 0;
+   allow delete: if false;
+  }
+  match /masterSuppliers/{supplierId}{
+   allow read: if activeUser();
+   allow create: if isAdmin()
+    && request.resource.data.name is string && request.resource.data.name.size() > 0
+    && request.resource.data.contact is string
+    && request.resource.data.active == true
+    && request.resource.data.createdBy == request.auth.uid;
+   allow update: if isAdmin()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','contact','active','updatedAt','updatedBy'])
+    && request.resource.data.name is string && request.resource.data.name.size() > 0
+    && request.resource.data.contact is string;
+   allow delete: if false;
+  }
+
+ match /settings/{document=**}{
+   allow read: if activeUser();
+   allow write: if isAdmin();
+  }
   match /auditLogs/{logId}{
    allow read: if isAdmin();
    allow create: if activeUser() && request.resource.data.actorUid == request.auth.uid;
-   allow update,delete: if false;
+   allow update, delete: if false;
   }
-  match /{document=**}{allow read,write: if false;}
+  match /{document=**}{ allow read, write: if false; }
  }
 }

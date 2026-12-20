@@ -34,15 +34,39 @@
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">AKTIVITAS</p><h2>Riwayat Transfer</h2></div><button id="refreshButton" class="quiet">Muat ulang</button></div>
 <div id="transferList"><p class="muted">Memuat riwayat…</p></div></section>
 
-<section id="transactionPanel" class="panel">
+
+<section id="masterPanel" class="panel hidden">
+ <p class="eyebrow">DATA REFERENSI · ADMIN</p><h2>Master Barang & Supplier</h2>
+ <p class="muted">Hanya Admin yang dapat menambah, mengubah, atau menonaktifkan data master. Staff hanya dapat memilih data aktif.</p>
+ <div class="form">
+  <label>Nama barang/jasa<input id="masterItemName" maxlength="120" placeholder="Contoh: Lampu LED 12W"></label>
+  <label>Satuan default<input id="masterItemUnit" maxlength="30" placeholder="Contoh: buah, kg, bulan"></label>
+  <label>Harga referensi (Rp)<input id="masterItemPrice" type="number" min="0" step="1" placeholder="Contoh: 35000"></label>
+  <button id="saveItemButton" class="primary" type="button">Tambah barang/jasa</button>
+ </div><p id="itemMasterMessage" class="message"></p>
+ <div id="itemMasterList"></div>
+ <hr style="border:0;border-top:1px solid #edf0ec;margin:22px 0">
+ <div class="form">
+  <label>Nama supplier/penerima<input id="masterSupplierName" maxlength="120" placeholder="Nama toko / supplier / penerima"></label>
+  <label>Kontak (opsional)<input id="masterSupplierContact" maxlength="100" placeholder="No. telepon atau keterangan"></label>
+  <button id="saveSupplierButton" class="primary" type="button">Tambah supplier/penerima</button>
+ </div><p id="supplierMasterMessage" class="message"></p>
+ <div id="supplierMasterList"></div>
+</section>
+\n<section id="transactionPanel" class="panel">
  <p class="eyebrow">BUILD 03 · PENCATATAN</p><h2>Catat Transaksi</h2>
  <p class="muted">Setiap pemasukan dan pengeluaran langsung memperbarui saldo kas dan tersimpan dalam riwayat.</p>
  <form id="transactionForm" class="form">
   <label>Jenis transaksi<select id="transactionType" required><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label>
   <label>Simpan ke kas<select id="transactionAccount" required><option value="kas_besar">Kas Besar</option><option value="kas_kecil">Kas Kecil</option></select></label>
   <label>Kategori<select id="transactionCategory" required><option value="Pendapatan sewa">Pendapatan sewa</option><option value="Pendapatan lain">Pendapatan lain</option><option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option></select></label>
+  <label>Barang/jasa<select id="transactionItem" required><option value="">Pilih barang/jasa</option></select></label>
+  <label>Supplier/penerima<select id="transactionSupplier"><option value="">Pilih supplier/penerima (opsional)</option></select></label>
+  <label>Volume<input id="transactionQuantity" type="number" min="0.001" step="0.001" value="1" required></label>
+  <label>Satuan<input id="transactionUnit" maxlength="30" placeholder="buah / kg / bulan" required></label>
+  <label>Harga satuan aktual (Rp)<input id="transactionUnitPrice" type="number" min="0" step="1" required></label>
   <label>Nama pihak terkait<input id="transactionParty" maxlength="100" placeholder="Nama penyewa / toko / penerima"></label>
-  <label>Nominal (Rp)<input id="transactionAmount" type="number" min="1" step="1" placeholder="Contoh: 1500000" required></label>
+  <label>Total transaksi (Rp)<input id="transactionAmount" type="number" min="1" step="1" readonly required></label>
   <label>Tanggal transaksi<input id="transactionDate" type="date" required></label>
   <label class="full">Keterangan<input id="transactionNote" maxlength="240" placeholder="Keterangan transaksi" required></label>
   <button id="transactionButton" class="primary" type="submit">Simpan transaksi</button>
