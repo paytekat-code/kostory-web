@@ -374,7 +374,8 @@ $("transactionForm").addEventListener("submit",async e=>{
  }catch(err){console.error(err);msg("transactionMessage",err.message||"Transaksi gagal disimpan.");}
  finally{btn.disabled=false;}
 });
-\n
+
+
 $("transactionItem").addEventListener("change",()=>{
  const x=masterItems.find(v=>v.id===$("transactionItem").value);if(!x)return;
  $("transactionUnit").value=x.unit||"";$("transactionUnitPrice").value=String(x.defaultPrice||0);totalFromFields();
