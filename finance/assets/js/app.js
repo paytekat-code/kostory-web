@@ -9,7 +9,7 @@ $("year").textContent=new Date().getFullYear();
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
 let user=null,profile=null,accounts={},transactionRows=[],masterItems=[],masterSuppliers=[];
-function msg(id,text,ok=false){$(id).textContent=text;$(id).classList.toggle("success",ok)}
+function msg(id,text,ok=false){const el=$(id);if(!el){console.warn("Elemen pesan tidak ditemukan:",id);return}el.textContent=text;el.classList.toggle("success",ok)}
 function label(id){return id==="kas_besar"?"Kas Besar":"Kas Kecil"}
 function loginView(message=""){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("roleBadge").classList.add("hidden");$("logoutButton").classList.add("hidden");$("loginMessage").textContent=message}
 async function seedAccounts(){
@@ -103,12 +103,15 @@ async function loadMasterData(){
   $("itemMasterList").innerHTML='<p class="muted">Memuat master barang…</p>';
   $("supplierMasterList").innerHTML='<p class="muted">Memuat master supplier…</p>';
  }
- const [is,ss]=await Promise.all([
-  getDocs(query(collection(db,"masterItems"),orderBy("name"))),
-  getDocs(query(collection(db,"masterSuppliers"),orderBy("name")))
- ]);
+ // Staff Rules require the query itself to prove active == true.
+ // Sorting is done client-side to avoid requiring an additional composite index.
+ const itemQuery=admin?collection(db,"masterItems"):query(collection(db,"masterItems"),where("active","==",true));
+ const supplierQuery=admin?collection(db,"masterSuppliers"):query(collection(db,"masterSuppliers"),where("active","==",true));
+ const [is,ss]=await Promise.all([getDocs(itemQuery),getDocs(supplierQuery)]);
  masterItems=[];is.forEach(d=>masterItems.push({id:d.id,...d.data()}));
  masterSuppliers=[];ss.forEach(d=>masterSuppliers.push({id:d.id,...d.data()}));
+ masterItems.sort((x,y)=>(x.name||"").localeCompare(y.name||"","id"));
+ masterSuppliers.sort((x,y)=>(x.name||"").localeCompare(y.name||"","id"));
  fillMasterChoices();renderMasterLists();
 }
 function renderMasterLists(){
@@ -410,23 +413,29 @@ async function render(){
  $("roleBadge").textContent=profile.role.toUpperCase();const name=profile.displayName||user.displayName||"Pengguna";
  $("userGreeting").textContent="Halo, "+name;$("profileName").textContent=name;$("profileEmail").textContent=user.email||profile.email||"";
  $("permissionText").textContent=profile.role==="admin"?"Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, dan transfer antarkas.":"Staff Pusat: akses saldo Kas Kecil dan transfer masuk. Kas Besar hanya dapat dilihat Admin.";
+ let stage="menyiapkan formulir";
  try{
   configureTransactionForm();
   const ys=$("reportYear");if(ys&&!ys.options.length){const y=new Date().getFullYear();for(let n=y;n>=y-12;n--){const o=document.createElement("option");o.value=String(n);o.textContent=String(n);ys.append(o)}ys.value=String(y)}
-  await seedAccounts();
-  await loadAccounts();renderAccounts();
-  await loadTransfers();
+  stage="menyiapkan akun kas";await seedAccounts();
+  stage="membaca saldo kas";await loadAccounts();renderAccounts();
+  stage="membaca riwayat transfer";await loadTransfers();
   $("masterPanel").classList.add("hidden");
-  try{await loadMasterData();}
+  stage="membaca master barang dan supplier";
+  try{await loadMasterData();msg("masterDataMessage","Data master berhasil dimuat.",true);}
   catch(e){
    console.error("Master data gagal dimuat:",e);
    $("masterPanel").classList.add("hidden");
-   $("itemMasterList").innerHTML='<p class="muted">Data master belum dapat dibaca. Periksa izin Firestore Rules untuk masterItems.</p>';
-   $("supplierMasterList").innerHTML='<p class="muted">Data supplier belum dapat dibaca. Periksa izin Firestore Rules untuk masterSuppliers.</p>';
-   msg("masterDataMessage","Panel master sudah aktif, tetapi pembacaan data ditolak/gagal. Rules belum diperbarui atau perlu diperiksa.");
+   $("itemMasterList").innerHTML='<p class="muted">Data master belum dapat dibaca.</p>';
+   $("supplierMasterList").innerHTML='<p class="muted">Data supplier belum dapat dibaca.</p>';
+   msg("masterDataMessage","Gagal membaca master data: "+(e.code||e.message||"periksa Firestore Rules"));
   }
-  await loadTransactions();
- }catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
+  stage="membaca riwayat transaksi";await loadTransactions();
+  $("statusNotice").textContent="BUILD 05 · Data kas dan transaksi Kostory Pusat";
+ }catch(e){
+  console.error("Gagal pada tahap: "+stage,e);
+  $("statusNotice").textContent="Gagal "+stage+": "+(e.code||e.message||"periksa koneksi dan Firestore Rules");
+ }
 }
 async function verify(u){
  const s=await getDoc(doc(db,"users",u.uid));if(!s.exists())throw Error("Akun Google belum didaftarkan Admin.");
