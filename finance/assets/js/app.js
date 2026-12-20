@@ -38,8 +38,9 @@ function renderAccounts(){
  $("accessibleCashNote").textContent=admin?"Total saldo Kas Besar dan Kas Kecil":"Saldo Kas Kecil operasional bersama";
  const needs=admin&&[big,small].some(a=>a&&a.openingBalanceSet!==true);
  $("openingPanel").classList.toggle("hidden",!needs);
- $("openTransferModal")?.classList.toggle("hidden",!admin);
- $("openMasterModal")?.classList.toggle("hidden",!admin);
+ $("openTransferModal").classList.toggle("hidden",!admin);
+ $("openMasterModal").classList.toggle("hidden",!admin);
+ $("transferPanel").classList.add("hidden");
 }
 async function loadTransfers(){
  const box=$("transferList");box.innerHTML='<p class="muted">Memuat riwayat…</p>';
@@ -57,14 +58,22 @@ function totalFromFields(){
  $("transactionAmount").value=Number.isFinite(q*p)?String(Math.round(q*p)):"";
 }
 
-function setupMasterAutocomplete(inputId,listId,selectId,items){
- const input=$(inputId),list=$(listId),select=$(selectId);if(!input||!list||!select)return;
- const render=()=>{const q=input.value.trim().toLowerCase();list.innerHTML="";select.value="";if(!q){list.classList.add("hidden");return}
- const matches=items.filter(x=>x.active!==false&&(x.name||"").toLowerCase().includes(q)).slice(0,12);
- if(!matches.length){list.innerHTML='<div class="suggestion-empty">Tidak ada data yang cocok di Master.</div>';list.classList.remove("hidden");return}
- matches.forEach(x=>{const b=document.createElement("button");b.type="button";b.className="suggestion-option";b.textContent=x.name;b.addEventListener("click",()=>{input.value=x.name;select.value=x.id;list.classList.add("hidden");if(selectId==="transactionItem"){$("transactionUnit").value=x.unit||"";$("transactionUnitPrice").value=String(x.defaultPrice||0);totalFromFields()}});list.append(b)});list.classList.remove("hidden")};
- input.addEventListener("input",render);input.addEventListener("focus",render);
- input.addEventListener("keydown",e=>{if(e.key==="Escape")list.classList.add("hidden");if(e.key==="Enter"&&!select.value){e.preventDefault();list.querySelector("button")?.click()}});
+function setupAutocomplete(inputId,listId,selectId,records){
+ const input=$(inputId),list=$(listId),select=$(selectId);if(!input||!list||!select||input.dataset.autocompleteReady==="1")return;
+ input.dataset.autocompleteReady="1";
+ const draw=()=>{
+  const q=input.value.trim().toLocaleLowerCase("id");list.innerHTML="";select.value="";
+  if(!q){list.classList.add("hidden");return}
+  const hits=records.filter(x=>x.active!==false&&(x.name||"").toLocaleLowerCase("id").includes(q)).slice(0,10);
+  if(!hits.length){const empty=document.createElement("div");empty.className="suggestion-empty";empty.textContent="Tidak ditemukan di Master.";list.append(empty);list.classList.remove("hidden");return}
+  hits.forEach(x=>{const b=document.createElement("button");b.type="button";b.className="suggestion-option";b.textContent=x.name;b.addEventListener("click",()=>{
+   input.value=x.name;select.value=x.id;list.classList.add("hidden");
+   if(selectId==="transactionItem"){$("transactionUnit").value=x.unit||"";$("transactionUnitPrice").value=String(x.defaultPrice||0);totalFromFields()}
+  });list.append(b)});
+  list.classList.remove("hidden");
+ };
+ input.addEventListener("input",draw);input.addEventListener("focus",draw);
+ input.addEventListener("keydown",e=>{if(e.key==="Escape")list.classList.add("hidden");if(e.key==="Enter"&&!select.value){const first=list.querySelector("button");if(first){e.preventDefault();first.click()}}});
  document.addEventListener("click",e=>{if(!input.contains(e.target)&&!list.contains(e.target))list.classList.add("hidden")});
 }
 
@@ -81,11 +90,15 @@ function fillMasterChoices(){
  });
  if(masterItems.some(x=>x.id===oldItem))item.value=oldItem;
  if(masterSuppliers.some(x=>x.id===oldSupplier))supplier.value=oldSupplier;
- setupMasterAutocomplete("transactionItemSearch","itemSuggestions","transactionItem",masterItems);
- setupMasterAutocomplete("transactionSupplierSearch","supplierSuggestions","transactionSupplier",masterSuppliers);
+ const selectedItem=masterItems.find(x=>x.id===item.value),selectedSupplier=masterSuppliers.find(x=>x.id===supplier.value);
+ if($("transactionItemSearch"))$("transactionItemSearch").value=selectedItem?.name||"";
+ if($("transactionSupplierSearch"))$("transactionSupplierSearch").value=selectedSupplier?.name||"";
+ setupAutocomplete("transactionItemSearch","itemSuggestions","transactionItem",masterItems);
+ setupAutocomplete("transactionSupplierSearch","supplierSuggestions","transactionSupplier",masterSuppliers);
 }
 async function loadMasterData(){
  const admin=profile?.role==="admin";
+ $("masterPanel").classList.add("hidden");
  if(admin){
   $("itemMasterList").innerHTML='<p class="muted">Memuat master barang…</p>';
   $("supplierMasterList").innerHTML='<p class="muted">Memuat master supplier…</p>';
@@ -100,6 +113,7 @@ async function loadMasterData(){
 }
 function renderMasterLists(){
  const admin=profile.role==="admin";
+ $("masterPanel").classList.add("hidden");
  const itemBox=$("itemMasterList"),supplierBox=$("supplierMasterList");
  if(!admin)return;
  itemBox.innerHTML="";supplierBox.innerHTML="";
@@ -153,14 +167,6 @@ async function addMasterSupplier(){
  catch(e){console.error(e);msg("supplierMasterMessage","Gagal menyimpan master supplier. Periksa Rules.");}
 }
 
-function mountModalSections(){
- const master=$("masterPanel"),item=$("itemAddForm"),supplier=$("supplierAddForm");
- if(master&&!$("masterModalMount").contains(master))$("masterModalMount").append(master);
- if(item&&!$("itemFormMount").contains(item))$("itemFormMount").append(item);
- if(supplier&&!$("supplierFormMount").contains(supplier))$("supplierFormMount").append(supplier);
- master?.classList.add("hidden");item?.classList.add("hidden");supplier?.classList.add("hidden");
- document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
-}
 function configureTransactionForm(){
  const account=$("transactionAccount"),type=$("transactionType"),filter=$("transactionFilter");
  const staff=profile.role==="staff";
@@ -175,7 +181,7 @@ function configureTransactionForm(){
   filter.innerHTML='<option value="all">Semua transaksi</option><option value="expense">Pengeluaran</option>';
   filter.value="all";
   $("permissionText").textContent="Staff Pusat: akses saldo Kas Kecil, melihat riwayat transfer masuk ke Kas Kecil, serta mencatat pengeluaran Kas Kecil. Tidak memiliki akses pemasukan atau transfer kas.";
-  $("statusNotice").textContent="BUILD 03 · Kas Kecil dan pencatatan pengeluaran Staff";
+  $("statusNotice").textContent="BUILD 05 · Kas Kecil dan pencatatan pengeluaran Staff";
   $("transferList").closest(".panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Riwayat Transfer Kas"));
   $("transactionPanel").querySelector("h2").textContent="Catat Pengeluaran";
   $("transactionPanel").querySelector(".muted").textContent="Catat pengeluaran operasional Kas Kecil. Saldo akan diperbarui otomatis.";
@@ -187,7 +193,7 @@ function configureTransactionForm(){
   $("transactionCategory").innerHTML='<option value="Pendapatan sewa">Pendapatan sewa</option><option value="Pendapatan lain">Pendapatan lain</option><option value="Operasional">Operasional</option><option value="Perawatan dan perbaikan">Perawatan dan perbaikan</option><option value="Gaji dan honor">Gaji dan honor</option><option value="Utilitas">Listrik / Air / Internet</option><option value="Pembelian barang">Pembelian barang</option><option value="Lain-lain">Lain-lain</option>';
   filter.innerHTML='<option value="all">Semua transaksi</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option>';
   $("permissionText").textContent="Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, transfer antarkas, serta seluruh transaksi.";
-  $("statusNotice").textContent="BUILD 03 · Transaksi Pemasukan dan Pengeluaran Kostory Pusat";
+  $("statusNotice").textContent="BUILD 05 · Transaksi Pemasukan dan Pengeluaran Kostory Pusat";
   $("transferList").closest(".panel")?.querySelector("h2")?.replaceChildren(document.createTextNode("Riwayat Transfer"));
   $("transactionPanel").querySelector("h2").textContent="Catat Transaksi";
   $("transactionPanel").querySelector(".muted").textContent="Setiap pemasukan dan pengeluaran langsung memperbarui saldo kas dan tersimpan dalam riwayat.";
@@ -197,17 +203,34 @@ function configureTransactionForm(){
 function canManageTransaction(r){
  return profile?.role==="admin" || (profile?.role==="staff" && r.accountId==="kas_kecil" && r.createdBy===user?.uid);
 }
-function getReportRange(){
- const preset=$("periodPreset")?.value||"month",now=new Date();let start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);
+
+function reportRange(){
+ const now=new Date(),preset=$("periodPreset")?.value||"month";
+ let start=new Date(now.getFullYear(),now.getMonth(),1),end=new Date(now.getFullYear(),now.getMonth()+1,1);
  if(preset==="previous"){start=new Date(now.getFullYear(),now.getMonth()-1,1);end=new Date(now.getFullYear(),now.getMonth(),1)}
  if(preset==="3months")start=new Date(now.getFullYear(),now.getMonth()-2,1);
  if(preset==="6months")start=new Date(now.getFullYear(),now.getMonth()-5,1);
- if(preset==="year"){const y=Number($("reportYear")?.value||now.getFullYear());start=new Date(y,0,1);end=new Date(y+1,0,1)}
- if(preset==="custom"){const a=$("dateFrom")?.value,b=$("dateTo")?.value;if(a)start=new Date(a+"T00:00:00");if(b)end=new Date(b+"T23:59:59.999");}
+ if(preset==="year"){const y=Number($("reportYear").value||now.getFullYear());start=new Date(y,0,1);end=new Date(y+1,0,1)}
+ if(preset==="custom"){const a=$("dateFrom").value,b=$("dateTo").value;if(a)start=new Date(a+"T00:00:00");if(b)end=new Date(b+"T23:59:59.999")}
  return {start,end,preset};
 }
-function getReportRows(){
- const {start,end}=getReportRange();
+function renderReportSummary(){
+ const {start,end,preset}=reportRange();
+ const rows=transactionRows.filter(r=>{
+  if(r.voided)return false;
+  if(profile.role==="staff"&&(r.type!=="expense"||r.accountId!=="kas_kecil"||r.createdBy!==user.uid))return false;
+  const d=r.transactionDate?new Date(r.transactionDate+"T12:00:00"):r.createdAt?.toDate?.();
+  return d&&!Number.isNaN(d.getTime())&&d>=start&&d<end;
+ });
+ const income=rows.filter(r=>r.type==="income").reduce((s,r)=>s+Number(r.amount||0),0);
+ const expense=rows.filter(r=>r.type==="expense").reduce((s,r)=>s+Number(r.amount||0),0);
+ $("periodIncome").textContent=money(income);$("periodExpense").textContent=money(expense);$("periodProfit").textContent=money(income-expense);
+ $("reportPeriodLabel").textContent=preset==="month"?"Bulan berjalan":preset==="previous"?"Bulan lalu":preset==="3months"?"3 bulan terakhir":preset==="6months"?"6 bulan terakhir":preset==="year"?"Tahun "+$("reportYear").value:$("dateFrom").value+" s/d "+$("dateTo").value;
+}
+
+
+function getRowsForReportExport(){
+ const {start,end}=reportRange();
  return transactionRows.filter(r=>{
   if(r.voided)return false;
   if(profile.role==="staff"&&(r.type!=="expense"||r.accountId!=="kas_kecil"||r.createdBy!==user.uid))return false;
@@ -215,29 +238,44 @@ function getReportRows(){
   return d&&!Number.isNaN(d.getTime())&&d>=start&&d<end;
  });
 }
-function renderReportSummary(){
- const rows=getReportRows(),income=rows.filter(r=>r.type==="income").reduce((s,r)=>s+Number(r.amount||0),0),expense=rows.filter(r=>r.type==="expense").reduce((s,r)=>s+Number(r.amount||0),0);
- $("periodIncome").textContent=money(income);$("periodExpense").textContent=money(expense);$("periodProfit").textContent=money(income-expense);
- const {preset}=getReportRange(),now=new Date();
- $("reportPeriodLabel").textContent=preset==="month"?"Bulan berjalan":preset==="previous"?"Bulan lalu":preset==="3months"?"3 bulan terakhir":preset==="6months"?"6 bulan terakhir":preset==="year"?"Tahun "+$("reportYear").value:($("dateFrom").value||"—")+" s/d "+($("dateTo").value||"—");
+function exportReportCSV(){
+ const rows=getRowsForReportExport(),head=["Tanggal","Jenis","Akun","Kategori","Barang/Jasa","Supplier/Penerima","Volume","Satuan","Harga Satuan","Nominal","Keterangan"];
+ const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv="\ufeff"+[head,...rows.map(r=>[r.transactionDate,r.type==="income"?"Pemasukan":"Pengeluaran",label(r.accountId),r.category,r.itemName,r.supplierName,r.quantity,r.unit,r.unitPrice,r.amount,r.note])].map(row=>row.map(q).join(";")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Kostory-Finance-Laporan.csv";a.click();URL.revokeObjectURL(url);
 }
+function exportReportPDF(){
+ const rows=getRowsForReportExport(),w=window.open("","_blank");if(!w){alert("Izinkan pop-up browser untuk membuat PDF.");return}
+ const body=rows.map(r=>`<tr><td>${r.transactionDate||""}</td><td>${r.type==="income"?"Pemasukan":"Pengeluaran"}</td><td>${r.category||""}</td><td>${r.itemName||""}</td><td>${r.note||""}</td><td>${money(r.amount)}</td></tr>`).join("");
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kostory Finance</title><style>body{font:12px Arial;padding:24px;color:#17231d}table{border-collapse:collapse;width:100%;margin-top:18px}th,td{border:1px solid #ddd;padding:7px;text-align:left}th{background:#edf2ee}@media print{button{display:none}}</style></head><body><h1>Laporan Kostory Finance</h1><p>${$("reportPeriodLabel").textContent} · ${rows.length} transaksi</p><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Barang/Jasa</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>${body}</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>`);w.document.close();
+}
+
 function renderTransactions(){
  renderReportSummary();
  const box=$("transactionList"),filter=$("transactionFilter").value;
- const rows=transactionRows.filter(r=>!r.voided&&(profile.role!=="staff"||(r.type==="expense"&&r.accountId==="kas_kecil"&&r.createdBy===user.uid))&&(filter==="all"||r.type===filter));
+ const rows=transactionRows.filter(r=>!r.voided&&(profile.role!=="staff"||r.type==="expense")&&(filter==="all"||r.type===filter));
  if(!rows.length){box.innerHTML='<p class="muted">Belum ada transaksi pada filter ini.</p>';return;}
  box.innerHTML="";
  rows.forEach(r=>{
   const el=document.createElement("div");el.className="transfer-row";
   const left=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),right=document.createElement("div");
   title.textContent=(r.type==="income"?"Pemasukan · ":"Pengeluaran · ")+(r.category||"Lain-lain")+" · "+label(r.accountId);
-  detail.textContent=(r.itemName?r.itemName+" · "+(r.quantity??1)+" "+(r.unit||"")+" × "+money(r.unitPrice||0)+" · ":"")+(r.supplierName?r.supplierName+" · ":"")+(r.note||"")+(r.party?" · "+r.party:"")+" · "+(r.transactionDate||stamp(r.createdAt))+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");
-  left.append(title,detail);right.style.display="flex";right.style.flexDirection="column";right.style.alignItems="flex-end";right.style.gap="8px";
+  detail.textContent=(r.itemName? r.itemName+" · "+(r.quantity??1)+" "+(r.unit||"")+" × "+money(r.unitPrice||0)+" · ":"")+(r.supplierName?r.supplierName+" · ":"")+(r.note||"")+(r.party?" · "+r.party:"")+" · "+(r.transactionDate||stamp(r.createdAt))+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");
+  left.append(title,detail);
+  right.style.display="flex";right.style.flexDirection="column";right.style.alignItems="flex-end";right.style.gap="8px";
   const amount=document.createElement("strong");amount.className="amount";amount.textContent=(r.type==="income"?"+ ":"− ")+money(r.amount);right.append(amount);
-  if(canManageTransaction(r)){const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.className="secondary-button";edit.addEventListener("click",()=>openTransactionEditor(r));const remove=document.createElement("button");remove.type="button";remove.textContent="Hapus";remove.className="secondary-button";remove.addEventListener("click",()=>voidTransaction(r));actions.append(edit,remove);right.append(actions)}
+  if(canManageTransaction(r)){
+   const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";
+   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.className="secondary-button";edit.style.padding="7px 12px";
+   edit.addEventListener("click",()=>openTransactionEditor(r));
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Hapus";remove.className="secondary-button";remove.style.padding="7px 12px";remove.style.color="#a33";
+   remove.addEventListener("click",()=>voidTransaction(r));
+   actions.append(edit,remove);right.append(actions);
+  }
   el.append(left,right);box.append(el);
  });
-}function openTransactionEditor(r){
+}
+function openTransactionEditor(r){
  const overlay=document.createElement("div");
  overlay.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;";
  const panel=document.createElement("div");
@@ -362,7 +400,7 @@ async function voidTransaction(r){
 async function loadTransactions(){
  const box=$("transactionList");box.innerHTML='<p class="muted">Memuat transaksi…</p>';
  try{
-  const q=profile.role==="admin"?query(collection(db,"transactions"),orderBy("createdAt","desc"),limit(100)):query(collection(db,"transactions"),where("accountId","==","kas_kecil"),where("createdBy","==",user.uid),limit(100));
+  const q=profile.role==="admin"?query(collection(db,"transactions"),orderBy("createdAt","desc")):query(collection(db,"transactions"),where("accountId","==","kas_kecil"),where("createdBy","==",user.uid));
   const snap=await getDocs(q);transactionRows=[];snap.forEach(d=>transactionRows.push({id:d.id,...d.data()}));
   transactionRows.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));renderTransactions();
  }catch(e){console.error(e);box.innerHTML='<p class="muted">Riwayat transaksi gagal dimuat. Periksa Firestore Rules dan indeks.</p>';}
@@ -374,7 +412,6 @@ async function render(){
  $("permissionText").textContent=profile.role==="admin"?"Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, dan transfer antarkas.":"Staff Pusat: akses saldo Kas Kecil dan transfer masuk. Kas Besar hanya dapat dilihat Admin.";
  try{
   configureTransactionForm();
-  mountModalSections();
   const ys=$("reportYear");if(ys&&!ys.options.length){const y=new Date().getFullYear();for(let n=y;n>=y-12;n--){const o=document.createElement("option");o.value=String(n);o.textContent=String(n);ys.append(o)}ys.value=String(y)}
   await seedAccounts();
   await loadAccounts();renderAccounts();
@@ -422,16 +459,18 @@ onAuthStateChanged(auth,async u=>{if(!u){user=null;profile=null;return loginView
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
 
 $("transactionFilter").addEventListener("change",renderTransactions);
-function openModal(id){$(id).classList.remove("hidden")}
-function closeModal(id){$(id).classList.add("hidden")}
-$("openPeriodModal").addEventListener("click",()=>openModal("periodModal"));
-$("closePeriodModal").addEventListener("click",()=>closeModal("periodModal"));
+$("exportExcelButton").addEventListener("click",exportReportCSV);
+$("exportPdfButton").addEventListener("click",exportReportPDF);
+function showModal(id){$(id).classList.remove("hidden")}
+function hideModal(id){$(id).classList.add("hidden");$("transferPanel").classList.add("hidden");$("masterPanel").classList.add("hidden")}
+$("openTransferModal").addEventListener("click",()=>{showModal("transferModal");$("transferPanel").classList.remove("hidden")});
+$("openMasterModal").addEventListener("click",()=>{showModal("masterModal");$("masterPanel").classList.remove("hidden")});
+document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>hideModal(b.dataset.closeModal)));
+["transferModal","masterModal","periodModal"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target.id===id)hideModal(id)}));
+$("openPeriodModal").addEventListener("click",()=>showModal("periodModal"));
+$("closePeriodModal").addEventListener("click",()=>hideModal("periodModal"));
 $("periodPreset").addEventListener("change",()=>{const v=$("periodPreset").value;$("yearPickerWrap").classList.toggle("hidden",v!=="year");$("datePickerWrap").classList.toggle("hidden",v!=="custom")});
-$("applyPeriod").addEventListener("click",()=>{const v=$("periodPreset").value;if(v==="custom"&&(!$("dateFrom").value||!$("dateTo").value||$("dateFrom").value>$("dateTo").value)){alert("Pilih tanggal awal dan akhir yang valid.");return}closeModal("periodModal");renderTransactions()});
-$("openTransferModal").addEventListener("click",()=>openModal("transferModalContent"));
-$("openMasterModal").addEventListener("click",()=>{openModal("masterModalOverlay");$("masterPanel").classList.remove("hidden")});
-$("openItemForm").addEventListener("click",()=>{openModal("itemFormModal");$("itemAddForm").classList.remove("hidden")});
-$("openSupplierForm").addEventListener("click",()=>{openModal("supplierFormModal");$("supplierAddForm").classList.remove("hidden")});
+$("applyPeriod").addEventListener("click",()=>{if($("periodPreset").value==="custom"&&(!$("dateFrom").value||!$("dateTo").value||$("dateFrom").value>$("dateTo").value)){alert("Pilih tanggal awal dan akhir yang valid.");return}hideModal("periodModal");renderTransactions()});
 
 $("refreshTransactionsButton").addEventListener("click",loadTransactions);
 $("transactionForm").addEventListener("submit",async e=>{
@@ -471,5 +510,3 @@ $("transactionQuantity").addEventListener("input",totalFromFields);
 $("transactionUnitPrice").addEventListener("input",totalFromFields);
 $("saveItemButton").addEventListener("click",addMasterItem);
 $("saveSupplierButton").addEventListener("click",addMasterSupplier);
-
-document.querySelectorAll(".modal-overlay").forEach(ov=>ov.addEventListener("click",e=>{if(e.target===ov)ov.classList.add("hidden")}));
