@@ -69,6 +69,12 @@ function fillMasterChoices(){
  if(masterSuppliers.some(x=>x.id===oldSupplier))supplier.value=oldSupplier;
 }
 async function loadMasterData(){
+ const admin=profile?.role==="admin";
+ $("masterPanel").classList.toggle("hidden",!admin);
+ if(!admin)return;
+ const itemBox=$("itemMasterList"),supplierBox=$("supplierMasterList");
+ itemBox.innerHTML='<p class="muted">Memuat master barang…</p>';
+ supplierBox.innerHTML='<p class="muted">Memuat master supplier…</p>';
  const [is,ss]=await Promise.all([
   getDocs(query(collection(db,"masterItems"),orderBy("name"))),
   getDocs(query(collection(db,"masterSuppliers"),orderBy("name")))
@@ -132,7 +138,8 @@ async function addMasterSupplier(){
  try{await addDoc(collection(db,"masterSuppliers"),{name,contact,active:true,createdAt:serverTimestamp(),createdBy:user.uid,updatedAt:serverTimestamp()});$("masterSupplierName").value="";$("masterSupplierContact").value="";msg("supplierMasterMessage","Supplier/penerima berhasil ditambahkan.",true);await loadMasterData();}
  catch(e){console.error(e);msg("supplierMasterMessage","Gagal menyimpan master supplier. Periksa Rules.");}
 }
-\nfunction configureTransactionForm(){
+
+function configureTransactionForm(){
  const account=$("transactionAccount"),type=$("transactionType"),filter=$("transactionFilter");
  const staff=profile.role==="staff";
  if(staff){
@@ -291,7 +298,22 @@ async function render(){
  $("roleBadge").textContent=profile.role.toUpperCase();const name=profile.displayName||user.displayName||"Pengguna";
  $("userGreeting").textContent="Halo, "+name;$("profileName").textContent=name;$("profileEmail").textContent=user.email||profile.email||"";
  $("permissionText").textContent=profile.role==="admin"?"Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, dan transfer antarkas.":"Staff Pusat: akses saldo Kas Kecil dan transfer masuk. Kas Besar hanya dapat dilihat Admin.";
- try{configureTransactionForm();await seedAccounts();await loadAccounts();renderAccounts();await loadTransfers();await loadMasterData();await loadTransactions()}catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
+ try{
+  configureTransactionForm();
+  await seedAccounts();
+  await loadAccounts();renderAccounts();
+  await loadTransfers();
+  if(profile.role==="admin")$("masterPanel").classList.remove("hidden");
+  try{await loadMasterData();}
+  catch(e){
+   console.error("Master data gagal dimuat:",e);
+   $("masterPanel").classList.toggle("hidden",profile.role!=="admin");
+   $("itemMasterList").innerHTML='<p class="muted">Data master belum dapat dibaca. Periksa izin Firestore Rules untuk masterItems.</p>';
+   $("supplierMasterList").innerHTML='<p class="muted">Data supplier belum dapat dibaca. Periksa izin Firestore Rules untuk masterSuppliers.</p>';
+   msg("masterDataMessage","Panel master sudah aktif, tetapi pembacaan data ditolak/gagal. Rules belum diperbarui atau perlu diperiksa.");
+  }
+  await loadTransactions();
+ }catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
 }
 async function verify(u){
  const s=await getDoc(doc(db,"users",u.uid));if(!s.exists())throw Error("Akun Google belum didaftarkan Admin.");
