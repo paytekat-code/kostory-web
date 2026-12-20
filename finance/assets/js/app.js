@@ -71,10 +71,10 @@ function fillMasterChoices(){
 async function loadMasterData(){
  const admin=profile?.role==="admin";
  $("masterPanel").classList.toggle("hidden",!admin);
- if(!admin)return;
- const itemBox=$("itemMasterList"),supplierBox=$("supplierMasterList");
- itemBox.innerHTML='<p class="muted">Memuat master barang…</p>';
- supplierBox.innerHTML='<p class="muted">Memuat master supplier…</p>';
+ if(admin){
+  $("itemMasterList").innerHTML='<p class="muted">Memuat master barang…</p>';
+  $("supplierMasterList").innerHTML='<p class="muted">Memuat master supplier…</p>';
+ }
  const [is,ss]=await Promise.all([
   getDocs(query(collection(db,"masterItems"),orderBy("name"))),
   getDocs(query(collection(db,"masterSuppliers"),orderBy("name")))
@@ -214,14 +214,35 @@ function openTransactionEditor(r){
   input.required=true;input.style.cssText="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8dedb;border-radius:10px;font:inherit;";
   wrap.append(caption,input);form.append(wrap);return input;
  }
- const category=field("Kategori","text",r.category||"");
- const party=field("Nama pihak terkait","text",r.party||"");
- let quantity=null,unit=null,unitPrice=null,amount;
+ function selectField(labelText,choices,value,placeholder){
+  const wrap=document.createElement("label");wrap.style.cssText="display:grid;gap:6px;font-weight:600;";
+  const caption=document.createElement("span");caption.textContent=labelText;
+  const select=document.createElement("select");
+  select.style.cssText="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d8dedb;border-radius:10px;font:inherit;background:#fff;";
+  const first=document.createElement("option");first.value="";first.textContent=placeholder||"Pilih…";select.append(first);
+  choices.forEach(x=>{const o=document.createElement("option");o.value=x.value;o.textContent=x.label;select.append(o);});
+  if(value&&!choices.some(x=>x.value===value)){
+   const o=document.createElement("option");o.value=value;o.textContent=value+" (data lama)";select.append(o);
+  }
+  select.value=value||"";select.required=true;wrap.append(caption,select);form.append(wrap);return select;
+ }
+ const categoryOptions=["Pendapatan sewa","Pendapatan lain","Operasional","Perawatan dan perbaikan","Gaji dan honor","Utilitas","Pembelian barang","Lain-lain"].map(x=>({value:x,label:x==="Utilitas"?"Listrik / Air / Internet":x}));
+ const category=selectField("Kategori",categoryOptions,r.category||"","Pilih kategori");
+ const itemChoices=masterItems.filter(x=>x.active!==false).map(x=>({value:x.id,label:x.name}));
+ const supplierChoices=masterSuppliers.filter(x=>x.active!==false).map(x=>({value:x.id,label:x.name}));
+ let itemSelect=null,supplierSelect=null,quantity=null,unit=null,unitPrice=null,amount;
  if(r.itemId){
+  itemSelect=selectField("Barang/jasa",itemChoices,r.itemId,"Pilih barang/jasa");
+  supplierSelect=selectField("Nama pihak terkait / Supplier",supplierChoices,r.supplierId||"","Pilih supplier/penerima (opsional)");
+  supplierSelect.required=false;
   quantity=field("Volume","number",String(r.quantity??1));quantity.min="0.001";quantity.step="0.001";
   unit=field("Satuan","text",r.unit||"");
   unitPrice=field("Harga satuan aktual (Rp)","number",String(r.unitPrice??0));unitPrice.min="0";unitPrice.step="1";
   amount=field("Total transaksi (Rp)","number",String(r.amount||""));amount.readOnly=true;
+  itemSelect.addEventListener("change",()=>{
+   const selected=masterItems.find(x=>x.id===itemSelect.value);
+   if(selected){unit.value=selected.unit||unit.value;unitPrice.value=String(selected.defaultPrice??0);recalc();}
+  });
   const recalc=()=>{const q=Number(quantity.value||0),u=Number(unitPrice.value||0);amount.value=Number.isFinite(q*u)?String(Math.round(q*u)):"";};
   quantity.addEventListener("input",recalc);unitPrice.addEventListener("input",recalc);
  }else{
@@ -237,8 +258,16 @@ function openTransactionEditor(r){
  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
  form.addEventListener("submit",async e=>{
   e.preventDefault();
-  const next={category:category.value.trim(),party:party.value.trim(),amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
-  if(r.itemId){next.quantity=Number(quantity.value);next.unit=unit.value.trim();next.unitPrice=Number(unitPrice.value);}
+  const next={category:category.value,party:"",amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
+  if(r.itemId){
+   const selectedItem=masterItems.find(x=>x.id===itemSelect.value);
+   const selectedSupplier=masterSuppliers.find(x=>x.id===supplierSelect.value);
+   if(!selectedItem){alert("Pilih barang/jasa dari master data.");return;}
+   next.itemId=selectedItem.id;next.itemName=selectedItem.name;
+   next.supplierId=selectedSupplier?.id||"";next.supplierName=selectedSupplier?.name||"";
+   next.party=selectedSupplier?.name||"";
+   next.quantity=Number(quantity.value);next.unit=unit.value.trim();next.unitPrice=Number(unitPrice.value);
+  }
   if(!next.category||!next.transactionDate||!next.note||!Number.isSafeInteger(next.amount)||next.amount<=0||
      (r.itemId&&(!Number.isFinite(next.quantity)||next.quantity<=0||!next.unit||!Number.isSafeInteger(next.unitPrice)||next.unitPrice<0||Math.round(next.quantity*next.unitPrice)!==next.amount))){
    alert("Lengkapi data transaksi. Volume × harga satuan harus sama dengan total transaksi.");return;
