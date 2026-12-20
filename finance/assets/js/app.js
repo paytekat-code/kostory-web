@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,orderBy,limit,where,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,orderBy,limit,where,runTransaction,serverTimestamp,addDoc,updateDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {firebaseConfig} from "./firebase.js";
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n||0));
@@ -8,7 +8,7 @@ const stamp=v=>v?.toDate?v.toDate().toLocaleString("id-ID",{dateStyle:"medium",t
 $("year").textContent=new Date().getFullYear();
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
-let user=null,profile=null,accounts={},transactionRows=[];
+let user=null,profile=null,accounts={},transactionRows=[],masterItems=[],masterSuppliers=[];
 function msg(id,text,ok=false){$(id).textContent=text;$(id).classList.toggle("success",ok)}
 function label(id){return id==="kas_besar"?"Kas Besar":"Kas Kecil"}
 function loginView(message=""){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("roleBadge").classList.add("hidden");$("logoutButton").classList.add("hidden");$("loginMessage").textContent=message}
@@ -49,7 +49,90 @@ async function loadTransfers(){
   rows.forEach(r=>{const el=document.createElement("div");el.className="transfer-row";const l=document.createElement("div"),t=document.createElement("strong"),d=document.createElement("small"),a=document.createElement("div");t.textContent=label(r.fromAccountId)+" → "+label(r.toAccountId);d.textContent=(r.note||"Tanpa keterangan")+" · "+stamp(r.createdAt)+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");l.append(t,d);a.className="amount";a.textContent=money(r.amount);el.append(l,a);box.append(el)});
  }catch(e){console.error(e);box.innerHTML='<p class="muted">Riwayat belum dapat dimuat. Periksa Firestore Rules.</p>'}
 }
-function configureTransactionForm(){
+
+function totalFromFields(){
+ const q=Number($("transactionQuantity").value||0),p=Number($("transactionUnitPrice").value||0);
+ $("transactionAmount").value=Number.isFinite(q*p)?String(Math.round(q*p)):"";
+}
+function fillMasterChoices(){
+ const item=$("transactionItem"),supplier=$("transactionSupplier");
+ const oldItem=item.value,oldSupplier=supplier.value;
+ item.innerHTML='<option value="">Pilih barang/jasa</option>';
+ masterItems.filter(x=>x.active!==false).forEach(x=>{
+  const o=document.createElement("option");o.value=x.id;o.textContent=x.name;item.append(o);
+ });
+ supplier.innerHTML='<option value="">Pilih supplier/penerima (opsional)</option>';
+ masterSuppliers.filter(x=>x.active!==false).forEach(x=>{
+  const o=document.createElement("option");o.value=x.id;o.textContent=x.name;supplier.append(o);
+ });
+ if(masterItems.some(x=>x.id===oldItem))item.value=oldItem;
+ if(masterSuppliers.some(x=>x.id===oldSupplier))supplier.value=oldSupplier;
+}
+async function loadMasterData(){
+ const [is,ss]=await Promise.all([
+  getDocs(query(collection(db,"masterItems"),orderBy("name"))),
+  getDocs(query(collection(db,"masterSuppliers"),orderBy("name")))
+ ]);
+ masterItems=[];is.forEach(d=>masterItems.push({id:d.id,...d.data()}));
+ masterSuppliers=[];ss.forEach(d=>masterSuppliers.push({id:d.id,...d.data()}));
+ fillMasterChoices();renderMasterLists();
+}
+function renderMasterLists(){
+ const admin=profile.role==="admin";
+ $("masterPanel").classList.toggle("hidden",!admin);
+ const itemBox=$("itemMasterList"),supplierBox=$("supplierMasterList");
+ if(!admin)return;
+ itemBox.innerHTML="";supplierBox.innerHTML="";
+ masterItems.forEach(x=>{
+  const row=document.createElement("div");row.className="master-row";
+  const info=document.createElement("div");info.innerHTML="";
+  const b=document.createElement("strong");b.textContent=x.name;
+  const sm=document.createElement("small");sm.textContent=(x.unit||"satuan belum diisi")+" · "+money(x.defaultPrice||0)+(x.active===false?" · Nonaktif":"");
+  info.append(b,sm);
+  const btn=document.createElement("button");btn.type="button";btn.textContent=x.active===false?"Aktifkan":"Edit / Nonaktif";
+  btn.addEventListener("click",()=>editMasterItem(x));
+  row.append(info,btn);itemBox.append(row);
+ });
+ masterSuppliers.forEach(x=>{
+  const row=document.createElement("div");row.className="master-row";
+  const info=document.createElement("div"),b=document.createElement("strong"),sm=document.createElement("small");
+  b.textContent=x.name;sm.textContent=(x.contact||"Tanpa kontak")+(x.active===false?" · Nonaktif":"");info.append(b,sm);
+  const btn=document.createElement("button");btn.type="button";btn.textContent=x.active===false?"Aktifkan":"Edit / Nonaktif";
+  btn.addEventListener("click",()=>editMasterSupplier(x));
+  row.append(info,btn);supplierBox.append(row);
+ });
+}
+async function editMasterItem(x){
+ const name=prompt("Nama barang/jasa:",x.name);if(name===null)return;
+ const unit=prompt("Satuan default:",x.unit||"");if(unit===null)return;
+ const price=prompt("Harga referensi (Rp):",String(x.defaultPrice||0));if(price===null)return;
+ const active=confirm("Pilih OK untuk data aktif. Pilih Batal untuk menonaktifkan.");
+ const n=Number(price);
+ if(!name.trim()||!unit.trim()||!Number.isSafeInteger(n)||n<0)return alert("Nama, satuan, atau harga tidak valid.");
+ try{await updateDoc(doc(db,"masterItems",x.id),{name:name.trim(),unit:unit.trim(),defaultPrice:n,active,updatedAt:serverTimestamp(),updatedBy:user.uid});await loadMasterData();}
+ catch(e){console.error(e);alert("Gagal mengubah master barang. Periksa Rules.");}
+}
+async function editMasterSupplier(x){
+ const name=prompt("Nama supplier/penerima:",x.name);if(name===null)return;
+ const contact=prompt("Kontak:",x.contact||"");if(contact===null)return;
+ const active=confirm("Pilih OK untuk data aktif. Pilih Batal untuk menonaktifkan.");
+ if(!name.trim())return alert("Nama wajib diisi.");
+ try{await updateDoc(doc(db,"masterSuppliers",x.id),{name:name.trim(),contact:contact.trim(),active,updatedAt:serverTimestamp(),updatedBy:user.uid});await loadMasterData();}
+ catch(e){console.error(e);alert("Gagal mengubah master supplier. Periksa Rules.");}
+}
+async function addMasterItem(){
+ const name=$("masterItemName").value.trim(),unit=$("masterItemUnit").value.trim(),price=Number($("masterItemPrice").value||0);
+ if(!name||!unit||!Number.isSafeInteger(price)||price<0)return msg("itemMasterMessage","Isi nama, satuan, dan harga referensi yang valid.");
+ try{await addDoc(collection(db,"masterItems"),{name,unit,defaultPrice:price,active:true,createdAt:serverTimestamp(),createdBy:user.uid,updatedAt:serverTimestamp()});$("masterItemName").value="";$("masterItemUnit").value="";$("masterItemPrice").value="";msg("itemMasterMessage","Barang/jasa berhasil ditambahkan.",true);await loadMasterData();}
+ catch(e){console.error(e);msg("itemMasterMessage","Gagal menyimpan master barang. Periksa Rules.");}
+}
+async function addMasterSupplier(){
+ const name=$("masterSupplierName").value.trim(),contact=$("masterSupplierContact").value.trim();
+ if(!name)return msg("supplierMasterMessage","Nama supplier/penerima wajib diisi.");
+ try{await addDoc(collection(db,"masterSuppliers"),{name,contact,active:true,createdAt:serverTimestamp(),createdBy:user.uid,updatedAt:serverTimestamp()});$("masterSupplierName").value="";$("masterSupplierContact").value="";msg("supplierMasterMessage","Supplier/penerima berhasil ditambahkan.",true);await loadMasterData();}
+ catch(e){console.error(e);msg("supplierMasterMessage","Gagal menyimpan master supplier. Periksa Rules.");}
+}
+\nfunction configureTransactionForm(){
  const account=$("transactionAccount"),type=$("transactionType"),filter=$("transactionFilter");
  const staff=profile.role==="staff";
  if(staff){
@@ -94,7 +177,7 @@ function renderTransactions(){
   const el=document.createElement("div");el.className="transfer-row";
   const left=document.createElement("div"),title=document.createElement("strong"),detail=document.createElement("small"),right=document.createElement("div");
   title.textContent=(r.type==="income"?"Pemasukan · ":"Pengeluaran · ")+(r.category||"Lain-lain")+" · "+label(r.accountId);
-  detail.textContent=(r.note||"")+(r.party?" · "+r.party:"")+" · "+(r.transactionDate||stamp(r.createdAt))+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");
+  detail.textContent=(r.itemName? r.itemName+" · "+(r.quantity??1)+" "+(r.unit||"")+" × "+money(r.unitPrice||0)+" · ":"")+(r.supplierName?r.supplierName+" · ":"")+(r.note||"")+(r.party?" · "+r.party:"")+" · "+(r.transactionDate||stamp(r.createdAt))+(profile.role==="admin"&&r.createdByEmail?" · "+r.createdByEmail:"");
   left.append(title,detail);
   right.style.display="flex";right.style.flexDirection="column";right.style.alignItems="flex-end";right.style.gap="8px";
   const amount=document.createElement("strong");amount.className="amount";amount.textContent=(r.type==="income"?"+ ":"− ")+money(r.amount);right.append(amount);
@@ -126,7 +209,17 @@ function openTransactionEditor(r){
  }
  const category=field("Kategori","text",r.category||"");
  const party=field("Nama pihak terkait","text",r.party||"");
- const amount=field("Nominal (Rp)","number",String(r.amount||""));amount.min="1";amount.step="1";
+ let quantity=null,unit=null,unitPrice=null,amount;
+ if(r.itemId){
+  quantity=field("Volume","number",String(r.quantity??1));quantity.min="0.001";quantity.step="0.001";
+  unit=field("Satuan","text",r.unit||"");
+  unitPrice=field("Harga satuan aktual (Rp)","number",String(r.unitPrice??0));unitPrice.min="0";unitPrice.step="1";
+  amount=field("Total transaksi (Rp)","number",String(r.amount||""));amount.readOnly=true;
+  const recalc=()=>{const q=Number(quantity.value||0),u=Number(unitPrice.value||0);amount.value=Number.isFinite(q*u)?String(Math.round(q*u)):"";};
+  quantity.addEventListener("input",recalc);unitPrice.addEventListener("input",recalc);
+ }else{
+  amount=field("Nominal (Rp)","number",String(r.amount||""));amount.min="1";amount.step="1";
+ }
  const date=field("Tanggal transaksi","date",r.transactionDate||"");
  const note=field("Keterangan","text",r.note||"");
  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;";
@@ -138,7 +231,11 @@ function openTransactionEditor(r){
  form.addEventListener("submit",async e=>{
   e.preventDefault();
   const next={category:category.value.trim(),party:party.value.trim(),amount:Number(amount.value),transactionDate:date.value,note:note.value.trim()};
-  if(!next.category||!next.transactionDate||!next.note||!Number.isSafeInteger(next.amount)||next.amount<=0){alert("Lengkapi kategori, tanggal, keterangan, dan nominal rupiah bulat yang valid.");return;}
+  if(r.itemId){next.quantity=Number(quantity.value);next.unit=unit.value.trim();next.unitPrice=Number(unitPrice.value);}
+  if(!next.category||!next.transactionDate||!next.note||!Number.isSafeInteger(next.amount)||next.amount<=0||
+     (r.itemId&&(!Number.isFinite(next.quantity)||next.quantity<=0||!next.unit||!Number.isSafeInteger(next.unitPrice)||next.unitPrice<0||Math.round(next.quantity*next.unitPrice)!==next.amount))){
+   alert("Lengkapi data transaksi. Volume × harga satuan harus sama dengan total transaksi.");return;
+  }
   save.disabled=true;save.textContent="Menyimpan…";
   try{
    const transactionRef=doc(db,"transactions",r.id),accountRef=doc(db,"accounts",r.accountId),auditRef=doc(collection(db,"auditLogs"));
@@ -153,7 +250,7 @@ function openTransactionEditor(r){
     const newBalance=Number(as.data().balance||0)-oldEffect+newEffect;
     tx.update(accountRef,{balance:newBalance,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
     tx.update(transactionRef,{...next,updatedAt:serverTimestamp(),updatedBy:user.uid,updatedByEmail:user.email||""});
-    tx.set(auditRef,{action:"transaction_edit",targetId:r.id,accountId:r.accountId,before:{category:old.category||"",party:old.party||"",amount:old.amount,transactionDate:old.transactionDate||"",note:old.note||""},after:next,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
+    tx.set(auditRef,{action:"transaction_edit",targetId:r.id,accountId:r.accountId,before:{category:old.category||"",party:old.party||"",amount:old.amount,quantity:old.quantity??null,unit:old.unit||"",unitPrice:old.unitPrice??null,transactionDate:old.transactionDate||"",note:old.note||""},after:next,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
    });
    overlay.remove();msg("transactionMessage","Transaksi berhasil diperbarui dan saldo dikoreksi.",true);
    await loadAccounts();renderAccounts();await loadTransactions();
@@ -184,7 +281,7 @@ async function voidTransaction(r){
 async function loadTransactions(){
  const box=$("transactionList");box.innerHTML='<p class="muted">Memuat transaksi…</p>';
  try{
-  const q=profile.role==="admin"?query(collection(db,"transactions"),orderBy("createdAt","desc"),limit(100)):query(collection(db,"transactions"),where("accountId","==","kas_kecil"),limit(100));
+  const q=profile.role==="admin"?query(collection(db,"transactions"),orderBy("createdAt","desc"),limit(100)):query(collection(db,"transactions"),where("accountId","==","kas_kecil"),where("createdBy","==",user.uid),limit(100));
   const snap=await getDocs(q);transactionRows=[];snap.forEach(d=>transactionRows.push({id:d.id,...d.data()}));
   transactionRows.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));renderTransactions();
  }catch(e){console.error(e);box.innerHTML='<p class="muted">Riwayat transaksi gagal dimuat. Periksa Firestore Rules dan indeks.</p>';}
@@ -194,7 +291,7 @@ async function render(){
  $("roleBadge").textContent=profile.role.toUpperCase();const name=profile.displayName||user.displayName||"Pengguna";
  $("userGreeting").textContent="Halo, "+name;$("profileName").textContent=name;$("profileEmail").textContent=user.email||profile.email||"";
  $("permissionText").textContent=profile.role==="admin"?"Admin Pusat: akses Kas Besar dan Kas Kecil, saldo awal, dan transfer antarkas.":"Staff Pusat: akses saldo Kas Kecil dan transfer masuk. Kas Besar hanya dapat dilihat Admin.";
- try{configureTransactionForm();await seedAccounts();await loadAccounts();renderAccounts();await loadTransfers();await loadTransactions()}catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
+ try{configureTransactionForm();await seedAccounts();await loadAccounts();renderAccounts();await loadTransfers();await loadMasterData();await loadTransactions()}catch(e){console.error(e);$("statusNotice").textContent="Gagal memuat data kas. Periksa Firestore Rules."}
 }
 async function verify(u){
  const s=await getDoc(doc(db,"users",u.uid));if(!s.exists())throw Error("Akun Google belum didaftarkan Admin.");
@@ -232,6 +329,10 @@ $("transactionForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!profile||!user)return;
  const type=profile.role==="staff"?"expense":$("transactionType").value,accountId=profile.role==="staff"?"kas_kecil":$("transactionAccount").value;
  const category=$("transactionCategory").value,party=$("transactionParty").value.trim(),amount=Number($("transactionAmount").value),transactionDate=$("transactionDate").value,note=$("transactionNote").value.trim();
+  const item=masterItems.find(x=>x.id===$("transactionItem").value),supplier=masterSuppliers.find(x=>x.id===$("transactionSupplier").value);
+  const quantity=Number($("transactionQuantity").value),unit=$("transactionUnit").value.trim(),unitPrice=Number($("transactionUnitPrice").value);
+  if(!item)return msg("transactionMessage","Pilih barang/jasa dari master data.");
+  if(!Number.isFinite(quantity)||quantity<=0||!unit||!Number.isSafeInteger(unitPrice)||unitPrice<0||Math.round(quantity*unitPrice)!==amount)return msg("transactionMessage","Volume, satuan, atau harga aktual tidak valid.");
  if(!["income","expense"].includes(type))return msg("transactionMessage","Jenis transaksi tidak valid.");
  if(!Number.isSafeInteger(amount)||amount<=0)return msg("transactionMessage","Nominal harus angka rupiah bulat lebih dari nol.");
  if(!transactionDate||!note)return msg("transactionMessage","Tanggal dan keterangan wajib diisi.");
@@ -243,11 +344,20 @@ $("transactionForm").addEventListener("submit",async e=>{
    const snap=await tx.get(accountRef);if(!snap.exists())throw Error("Akun kas tidak ditemukan.");
    const current=Number(snap.data().balance||0),next=type==="income"?current+amount:current-amount;
    tx.update(accountRef,{balance:next,updatedAt:serverTimestamp(),lastTransactionId:transactionRef.id});
-   tx.set(transactionRef,{type,accountId,category,party,amount,transactionDate,note,createdBy:user.uid,createdByEmail:user.email||"",createdAt:serverTimestamp()});
+   tx.set(transactionRef,{type,accountId,category,party,amount,transactionDate,note,itemId:item.id,itemName:item.name,supplierId:supplier?.id||"",supplierName:supplier?.name||"",quantity,unit,unitPrice,createdBy:user.uid,createdByEmail:user.email||"",createdAt:serverTimestamp()});
    tx.set(auditRef,{action:type==="income"?"transaction_income":"transaction_expense",targetId:transactionRef.id,accountId,amount,actorUid:user.uid,actorEmail:user.email||"",createdAt:serverTimestamp()});
   });
-  $("transactionForm").reset();configureTransactionForm();msg("transactionMessage","Pengeluaran berhasil dicatat dan saldo Kas Kecil diperbarui.",true);
+  $("transactionForm").reset();configureTransactionForm();$("transactionQuantity").value="1";$("transactionAmount").value="";fillMasterChoices();msg("transactionMessage","Transaksi berhasil dicatat dan saldo kas diperbarui.",true);
   await loadAccounts();renderAccounts();await loadTransactions();
  }catch(err){console.error(err);msg("transactionMessage",err.message||"Transaksi gagal disimpan.");}
  finally{btn.disabled=false;}
 });
+\n
+$("transactionItem").addEventListener("change",()=>{
+ const x=masterItems.find(v=>v.id===$("transactionItem").value);if(!x)return;
+ $("transactionUnit").value=x.unit||"";$("transactionUnitPrice").value=String(x.defaultPrice||0);totalFromFields();
+});
+$("transactionQuantity").addEventListener("input",totalFromFields);
+$("transactionUnitPrice").addEventListener("input",totalFromFields);
+$("saveItemButton").addEventListener("click",addMasterItem);
+$("saveSupplierButton").addEventListener("click",addMasterSupplier);
