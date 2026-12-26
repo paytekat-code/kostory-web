@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownerEmail() {
+      return signedIn()
+        && request.auth.token.email == 'paytekat@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    function activeProfile() {
+      return signedIn() && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.status == 'active';
+    }
+    function isOwner() {
+      return activeProfile() && get(userPath(request.auth.uid)).data.role == 'owner';
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      allow create: if ownerEmail()
+        && request.auth.uid == uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == 'paytekat@gmail.com'
+        && request.resource.data.role == 'owner'
+        && request.resource.data.status == 'active'
+        && !exists(userPath(uid));
+      allow update, delete: if false;
+    }
+
+    // Every other collection stays closed until its role and branch rules
+    // are implemented and tested.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
