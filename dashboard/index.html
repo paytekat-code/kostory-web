@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard | Kostory PMS</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f3f1ec;color:#202d36;font-family:Inter,system-ui,sans-serif}
+    header{height:64px;background:#202d36;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+    main{max-width:1000px;margin:36px auto;padding:0 20px}.panel{background:#fff;border:1px solid #e8e5de;border-radius:14px;padding:24px}
+    button{border:1px solid #d5dadd;background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header><strong>KOSTORY PMS</strong><button id="logout">Keluar</button></header>
+  <main><section class="panel"><h1>Dashboard Foundation</h1><p id="status">Memeriksa sesi dan profil akun...</p></section></main>
+  <script type="module">
+    import { watchAuth, logout } from "../firebase/auth.js";
+    import { startIdleSessionGuard } from "../firebase/session.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { db } from "../firebase/firebase-config.js";
+
+    const status = document.getElementById("status");
+    document.getElementById("logout").addEventListener("click", async () => {
+      await logout();
+      location.replace("/login/");
+    });
+
+    watchAuth(async user => {
+      if (!user) { location.replace("/login/"); return; }
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (!snap.exists() || snap.data().status !== "active") {
+          await logout();
+          location.replace("/login/");
+          return;
+        }
+        const profile = snap.data();
+        status.textContent = `Login sebagai ${profile.fullName || profile.email} · Role: ${profile.role}.`;
+        startIdleSessionGuard();
+      } catch (error) {
+        status.textContent = "Tidak dapat memverifikasi profil. Silakan login kembali.";
+        console.error(error);
+      }
+    });
+  </script>
+</body>
+</html>
