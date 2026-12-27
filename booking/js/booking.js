@@ -74,9 +74,9 @@ function updateRoomPreview(){
  selectedRoomType=(selectedConfig?.roomTypes||[]).find(t=>t.roomTypeId===$("room-type").value)||null;
  if(!selectedRoomType){$("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";return}
  const duration=$("duration").value,rate=selectedRoomType.rates?.[duration];
- const available=selectedRoomType.availableRooms??selectedRoomType.availableCount??null;
+ const activeCount=selectedRoomType.totalActiveRooms;
  const rateText=rate==null?"Tarif untuk durasi ini belum tersedia.":`Harga ${$("duration").selectedOptions[0].text}: ${rupiah(rate)}`;
- const availability=available==null?"Ketersediaan belum dipublikasikan.":`Kamar tersedia: ${available}`;
+ const availability=activeCount==null?"Jumlah kamar belum dipublikasikan.":`Jumlah nomor kamar aktif: ${activeCount}`;
  $("rate-preview").textContent=`${selectedRoomType.name}\n${rateText}\n${availability}`;
 }
 $("room-type").addEventListener("change",updateRoomPreview);
