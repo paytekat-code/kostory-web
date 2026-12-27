@@ -1,1 +1,41 @@
-
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tarif & Deposit Cabang | Kostory PMS</title>
+  <link rel="stylesheet" href="./branch-rates.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard/">KOSTORY PMS</a>
+    <div class="top-actions"><span id="userLabel" class="user-label">Memeriksa sesi...</span><button id="logoutBtn" class="button button-light" type="button">Keluar</button></div>
+  </header>
+  <main class="container">
+    <div class="page-heading">
+      <div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Tarif & Deposit Cabang</h1><p class="muted">Atur nominal yang berlaku secara terpisah untuk setiap cabang.</p></div>
+      <a class="button button-light" href="/master-data/">Kembali ke Kota & Cabang</a>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Pilih Cabang</h2><p class="muted">Pengurus hanya dapat melihat cabang yang ditugaskan kepadanya.</p></div></div>
+      <label class="field-label" for="branchSelect">Cabang Kostory</label>
+      <select id="branchSelect"><option value="">Memuat cabang...</option></select>
+      <p id="branchStatus" class="muted status-note"></p>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Pengaturan Nominal</h2><p class="muted">Semua nominal menggunakan Rupiah (Rp).</p></div><span id="accessLabel" class="access-label"></span></div>
+      <form id="ratesForm">
+        <div class="rate-grid">
+          <label class="rate-field"><span>Uang Deposit</span><small>Deposit standar untuk cabang ini</small><div class="money-input"><span>Rp</span><input id="depositAmount" type="number" min="0" step="1000" inputmode="numeric" required placeholder="Contoh: 300000"></div></label>
+          <label class="rate-field"><span>Biaya Tamu Menginap — Per Hari</span><small>Tarif per orang per hari</small><div class="money-input"><span>Rp</span><input id="guestDailyRate" type="number" min="0" step="1000" inputmode="numeric" required placeholder="Contoh: 50000"></div></label>
+          <label class="rate-field"><span>Biaya Tamu Menginap — Per Bulan</span><small>Tarif per orang per bulan</small><div class="money-input"><span>Rp</span><input id="guestMonthlyRate" type="number" min="0" step="1000" inputmode="numeric" required placeholder="Contoh: 500000"></div></label>
+        </div>
+        <div class="form-footer"><p id="updatedInfo" class="muted">Belum ada pengaturan untuk cabang ini.</p><button id="saveBtn" class="button button-primary" type="submit">Simpan Pengaturan</button></div>
+      </form>
+    </section>
+    <div class="info"><strong>Catatan penting</strong><p>Perubahan nominal berlaku untuk transaksi baru. Nilai yang sudah digunakan pada transaksi lama tetap tersimpan sebagai snapshot. Sistem ini tidak membuat riwayat perubahan harga tersendiri.</p></div>
+  </main>
+  <script type="module" src="./branch-rates.js"></script>
+</body>
+</html>
