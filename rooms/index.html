@@ -1,1 +1,60 @@
-
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Master Nomor Kamar | Kostory PMS</title>
+  <link rel="stylesheet" href="../room-types/room-types.css">
+  <style>
+    .room-card{border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:10px 0;background:#fff}
+    .room-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .room-name{font-weight:700;font-size:1.08rem}
+    .room-meta{color:#6b7280;margin-top:8px}
+    .room-actions{display:flex;align-items:center;gap:8px}
+    .room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+    .status{display:inline-block;padding:5px 10px;border-radius:20px;background:#e8f3ee;color:#376b59;font-size:.85rem}
+    .status.inactive{background:#eee;color:#666}
+    .dialog label{display:block;margin:12px 0}
+    .dialog input,.dialog select{width:100%;margin-top:6px}
+    .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+    .muted{color:#77818a}
+    .empty{color:#89939a;padding:20px 0}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/dashboard/">KOSTORY PMS</a>
+  <div class="top-actions"><span id="userLabel">Memeriksa sesi...</span><button id="logoutBtn" class="button light" type="button">Keluar</button></div>
+</header>
+<main class="container">
+  <div class="page-heading">
+    <div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Master Nomor Kamar</h1><p class="muted">Kelola nomor kamar dan hubungkan dengan tipe kamar pada setiap cabang.</p></div>
+    <a class="button light" href="/master-data/">Kembali ke Kota & Cabang</a>
+  </div>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  <section class="panel">
+    <h2>Pilih Cabang</h2><p class="muted">Daftar nomor kamar ditampilkan berdasarkan cabang yang dipilih.</p>
+    <label class="field-label" for="branchSelect">Cabang Kostory</label>
+    <select id="branchSelect"><option value="">Memuat cabang...</option></select>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Daftar Nomor Kamar</h2><p class="muted">Nomor kamar dapat berupa angka, huruf, atau kombinasi, misalnya 01, 101, A1, atau VIP-1.</p></div>
+      <button id="addBtn" class="button primary" type="button" disabled>+ Tambah Nomor Kamar</button>
+    </div>
+    <div id="roomList"><p class="empty">Pilih cabang terlebih dahulu.</p></div>
+  </section>
+  <div class="info"><strong>Hak akses</strong><p>Owner dapat menambah, mengubah, dan menonaktifkan nomor kamar. Admin Pusat dan Pengurus Cabang mengajukan perubahan untuk persetujuan Owner. Pengurus hanya dapat melihat cabang yang ditugaskan.</p></div>
+</main>
+<dialog id="roomDialog" class="dialog">
+  <form id="roomForm" method="dialog">
+    <div class="dialog-heading"><h2 id="dialogTitle">Tambah Nomor Kamar</h2><button id="closeDialog" class="x-button" type="button" aria-label="Tutup">×</button></div>
+    <input id="roomId" type="hidden">
+    <label>Nomor Kamar<input id="roomNumber" maxlength="30" required placeholder="Contoh: 101 atau A-01"></label>
+    <label>Tipe Kamar<select id="roomTypeSelect" required><option value="">Pilih tipe kamar...</option></select></label>
+    <label>Status<select id="roomStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+    <div class="dialog-actions"><button id="cancelDialog" class="button light" type="button">Batal</button><button class="button primary" type="submit">Simpan</button></div>
+  </form>
+</dialog>
+<script type="module" src="./room-numbers.js"></script>
+</body>
+</html>
