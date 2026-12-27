@@ -12,9 +12,9 @@ function validStep(){const active=steps[current-1];for(const el of active.queryS
 function rupiah(v){return Number(v||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}
 function normalizePhone(v){let p=String(v||"").replace(/\D/g,"");if(p.startsWith("0"))p="62"+p.slice(1);return p}
 function toggleConditional(selectId,wrapId,fieldIds,required){const on=$(selectId).value==="Iya"||$(selectId).value==="Ada";$(wrapId).hidden=!on;fieldIds.forEach(id=>$(id).required=on)}
-$("critical-illness").addEventListener("change",()=>{const on=$("critical-illness").value==="Ada";$("illness-detail-wrap").hidden=!on;$("illness-detail").required=on});
-$("has-partner").addEventListener("change",()=>{const on=$("has-partner").value==="Iya";$("partner-fields").hidden=!on;["partner-name","partner-relation","partner-phone"].forEach(id=>$(id).required=on)});
-$("brings-equipment").addEventListener("change",()=>{const on=$("brings-equipment").value==="Iya";$("equipment-wrap").hidden=!on;$("equipment-detail").required=on});
+$("critical-illness")?.addEventListener("change",()=>{const on=$("critical-illness").value==="Ada";if($("illness-detail-wrap"))$("illness-detail-wrap").hidden=!on;if($("illness-detail"))$("illness-detail").required=on});
+$("has-partner")?.addEventListener("change",()=>{const on=$("has-partner").value==="Iya";if($("partner-fields"))$("partner-fields").hidden=!on;["partner-name","partner-relation","partner-phone"].forEach(id=>{if($(id))$(id).required=on})});
+$("brings-equipment")?.addEventListener("change",()=>{const on=$("brings-equipment").value==="Iya";if($("equipment-wrap"))$("equipment-wrap").hidden=!on;if($("equipment-detail"))$("equipment-detail").required=on});
 
 let publicCities=[], publicBranches=[];
 function escHtml(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
