@@ -1,1 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Master Kota & Cabang | Kostory PMS</title>
+  <link rel="stylesheet" href="./master-data.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard/">KOSTORY PMS</a>
+    <div class="top-actions">
+      <span id="userLabel" class="user-label">Memeriksa sesi...</span>
+      <button id="logoutBtn" class="button button-light" type="button">Keluar</button>
+    </div>
+  </header>
 
+  <main class="container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">BUILD 02 · MASTER DATA</p>
+        <h1>Kota & Cabang</h1>
+        <p class="muted">Kelola data kota dan cabang Kostory.</p>
+      </div>
+      <a class="button button-light" href="/dashboard/">Kembali ke Dashboard</a>
+    </div>
+
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Master Kota</h2><p class="muted">Owner dapat menambah, mengubah nama, dan menonaktifkan kota.</p></div>
+        <button id="addCityBtn" class="button button-primary owner-only" type="button">+ Tambah Kota</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Kota</th><th>Status</th><th class="action-col">Aksi</th></tr></thead>
+          <tbody id="citiesBody"><tr><td colspan="3" class="empty">Memuat data...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Master Cabang</h2><p class="muted">Pengurus hanya dapat melihat cabang yang ditugaskan kepadanya.</p></div>
+        <button id="addBranchBtn" class="button button-primary owner-only" type="button">+ Tambah Cabang</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Cabang</th><th>Kota</th><th>Alamat</th><th>Status</th><th class="action-col">Aksi</th></tr></thead>
+          <tbody id="branchesBody"><tr><td colspan="5" class="empty">Memuat data...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="footnote">Data yang sudah digunakan tidak dihapus permanen. Gunakan status Nonaktif agar riwayat tetap terjaga.</p>
+  </main>
+
+  <dialog id="cityDialog" class="dialog">
+    <form id="cityForm" method="dialog">
+      <div class="dialog-heading"><h2 id="cityDialogTitle">Tambah Kota</h2><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
+      <input type="hidden" id="cityId">
+      <label>Nama Kota<input id="cityName" maxlength="80" required placeholder="Contoh: Palembang"></label>
+      <label>Status<select id="cityStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+      <div class="dialog-actions"><button class="button button-light" value="cancel">Batal</button><button id="saveCityBtn" class="button button-primary" value="default">Simpan</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="branchDialog" class="dialog">
+    <form id="branchForm" method="dialog">
+      <div class="dialog-heading"><h2 id="branchDialogTitle">Tambah Cabang</h2><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
+      <input type="hidden" id="branchId">
+      <label>Nama Cabang<input id="branchName" maxlength="100" required placeholder="Contoh: Kostory Mekar"></label>
+      <label>Kota<select id="branchCity" required><option value="">Pilih kota</option></select></label>
+      <label>Alamat Lengkap<textarea id="branchAddress" rows="3" required placeholder="Masukkan alamat cabang"></textarea></label>
+      <label>Status<select id="branchStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+      <div class="dialog-actions"><button class="button button-light" value="cancel">Batal</button><button id="saveBranchBtn" class="button button-primary" value="default">Simpan</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./master-data.js"></script>
+</body>
+</html>
