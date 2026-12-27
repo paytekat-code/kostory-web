@@ -3,49 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Master Fasilitas | Kostory PMS</title>
-  <link rel="stylesheet" href="./master-facilities.css">
+  <title>Master Ketentuan Umum | Kostory PMS</title>
+  <link rel="stylesheet" href="./master-policies.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/dashboard/">KOSTORY PMS</a>
-    <div class="top-actions"><span id="userLabel" class="user-label">Memeriksa sesi...</span><button id="logoutBtn" class="button button-light">Keluar</button></div>
+    <div class="top-actions"><span id="userLabel" class="user-label">Memeriksa sesi...</span><button id="logoutBtn" class="button button-light" type="button">Keluar</button></div>
   </header>
   <main class="container">
     <div class="page-heading">
-      <div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Master Fasilitas</h1><p class="muted">Satu katalog fasilitas untuk seluruh cabang Kostory.</p></div>
+      <div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Master Ketentuan Umum</h1><p class="muted">Katalog ketentuan yang dapat dipilih masing-masing cabang.</p></div>
       <a class="button button-light" href="/master-data/">Kembali ke Kota & Cabang</a>
     </div>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
-    <div class="info">
-      <strong>Ketentuan pengelolaan</strong>
-      <p>Owner dapat menambah, mengubah nama, dan menonaktifkan fasilitas. Admin Pusat dan Pengurus Cabang hanya dapat melihat katalog. Fasilitas nonaktif tetap ditampilkan, tetapi nantinya tidak dapat dipilih untuk penggunaan baru.</p>
-    </div>
+    <div class="info"><strong>Ketentuan pengelolaan</strong><p>Owner mengelola katalog global. Admin Pusat dan Pengurus Cabang hanya dapat melihat. Setiap cabang nantinya memilih ketentuan sendiri melalui checklist. Item nonaktif tetap terlihat, tetapi tidak dapat dipilih untuk konfigurasi baru.</p></div>
     <section class="panel">
-      <div class="section-heading"><div><h2>Fasilitas Kamar</h2><p class="muted">Untuk checklist spesifikasi setiap Tipe Kamar.</p></div><button class="button button-primary owner-only" data-add="room">+ Tambah Fasilitas</button></div>
-      <div class="facility-grid" id="roomList"><p class="empty">Memuat data...</p></div>
+      <div class="section-heading">
+        <div><h2>Ketentuan Umum Cabang</h2><p class="muted">Daftar ini berlaku sebagai pilihan untuk seluruh cabang.</p></div>
+        <button id="addPolicyBtn" class="button button-primary owner-only" type="button">+ Tambah Ketentuan</button>
+      </div>
+      <div id="policyList" class="policy-list"><p class="empty">Memuat data...</p></div>
     </section>
-    <section class="panel">
-      <div class="section-heading"><div><h2>Fasilitas Kamar Mandi</h2><p class="muted">Untuk checklist fasilitas kamar mandi setiap Tipe Kamar.</p></div><button class="button button-primary owner-only" data-add="bathroom">+ Tambah Fasilitas</button></div>
-      <div class="facility-grid" id="bathroomList"><p class="empty">Memuat data...</p></div>
+    <section class="panel note-panel">
+      <h2>Pengaturan nominal per cabang</h2>
+      <p>Nominal berikut bukan item checklist katalog. Nilainya akan diatur tersendiri pada masing-masing cabang:</p>
+      <ul>
+        <li>Uang deposit (Rp).</li>
+        <li>Biaya tamu menginap per hari (Rp/orang/hari).</li>
+        <li>Biaya tamu menginap per bulan (Rp/orang/bulan).</li>
+      </ul>
+      <p class="muted">Tarif dan deposit akan disimpan sebagai snapshot pada transaksi agar perubahan ketentuan tidak mengubah transaksi lama.</p>
     </section>
-    <section class="panel">
-      <div class="section-heading"><div><h2>Fasilitas Umum Cabang</h2><p class="muted">Untuk checklist fasilitas umum pada masing-masing cabang.</p></div><button class="button button-primary owner-only" data-add="branch">+ Tambah Fasilitas</button></div>
-      <div class="facility-grid" id="branchList"><p class="empty">Memuat data...</p></div>
-    </section>
-    <p class="footnote">Katalog bersifat global. Menambahkan item baru membuatnya tersedia sebagai pilihan untuk semua cabang dan tipe kamar, tetapi tidak otomatis mencentangnya.</p>
+    <p class="footnote">Menonaktifkan item tidak menghapus pilihan yang pernah disimpan pada cabang atau riwayat transaksi.</p>
   </main>
 
-  <dialog id="facilityDialog" class="dialog">
-    <form id="facilityForm" method="dialog">
-      <div class="dialog-heading"><h2 id="dialogTitle">Tambah Fasilitas</h2><button class="icon-button" type="button" id="closeFacilityDialog" aria-label="Tutup">×</button></div>
-      <input type="hidden" id="facilityId">
-      <input type="hidden" id="facilityCategory">
-      <label>Nama Fasilitas<input id="facilityName" maxlength="80" required placeholder="Contoh: Exhaust Fan"></label>
-      <label>Status<select id="facilityStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
-      <div class="dialog-actions"><button class="button button-light" type="button" id="cancelFacilityDialog">Batal</button><button id="saveBtn" class="button button-primary" value="default">Simpan</button></div>
+  <dialog id="policyDialog" class="dialog">
+    <form id="policyForm" method="dialog">
+      <div class="dialog-heading"><h2 id="dialogTitle">Tambah Ketentuan</h2><button class="icon-button" type="button" id="closeDialog" aria-label="Tutup">×</button></div>
+      <input type="hidden" id="policyId">
+      <label>Nama Ketentuan<input id="policyName" maxlength="160" required placeholder="Contoh: Tamu tidak boleh menginap"></label>
+      <label>Status<select id="policyStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+      <div class="dialog-actions"><button class="button button-light" type="button" id="cancelDialog">Batal</button><button class="button button-primary" type="submit">Simpan</button></div>
     </form>
   </dialog>
-  <script type="module" src="./master-facilities.js"></script>
+  <script type="module" src="./master-policies.js"></script>
 </body>
 </html>
