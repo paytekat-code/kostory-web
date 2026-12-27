@@ -107,24 +107,97 @@ function openBranchDialog(branch = null) {
 // Data master asli tetap memerlukan login; formulir publik membaca bookingPublicLocations.
 async function publishBookingLocations() {
   if (!isOwner()) return;
+
+  // Read internal master data as Owner; only curated fields are published.
+  const [typeSnap, roomSnap] = await Promise.all([
+    getDocs(collection(db, "roomTypes")),
+    getDocs(collection(db, "rooms"))
+  ]);
+  const allTypes = typeSnap.docs.map(d => ({ id:d.id, ...d.data() }));
+  const allRooms = roomSnap.docs.map(d => ({ id:d.id, ...d.data() }));
+
   const publicCol = collection(db, "bookingPublicLocations");
-  const writes = [];
+  const locationWrites = [];
   for (const city of cities) {
-    writes.push(setDoc(doc(publicCol, `city_${city.id}`), {
+    locationWrites.push(setDoc(doc(publicCol, `city_${city.id}`), {
       type: "city", cityId: city.id, cityName: city.name || "",
       active: city.status === "active", updatedAt: serverTimestamp()
     }));
   }
   for (const branch of branches) {
     const city = cities.find(c => c.id === branch.cityId);
-    writes.push(setDoc(doc(publicCol, `branch_${branch.id}`), {
+    locationWrites.push(setDoc(doc(publicCol, `branch_${branch.id}`), {
       type: "branch", branchId: branch.id, branchName: branch.name || "",
       cityId: branch.cityId || "", cityName: city?.name || "",
       active: branch.status === "active" && city?.status === "active",
       updatedAt: serverTimestamp()
     }));
   }
-  await Promise.all(writes);
+
+  // Publish one curated public configuration document per active branch.
+  const configCol = collection(db, "bookingPublicConfig");
+  const configWrites = [];
+  for (const branch of branches.filter(b => b.status === "active")) {
+    const city = cities.find(c => c.id === branch.cityId);
+    if (!city || city.status !== "active") continue;
+
+    const branchTypes = allTypes
+      .filter(t => t.branchId === branch.id && t.status === "active")
+      .map(t => {
+        const activeRooms = allRooms.filter(r =>
+          r.branchId === branch.id &&
+          r.roomTypeId === t.id &&
+          r.status === "active"
+        );
+        return {
+          roomTypeId: t.id,
+          name: t.name || "",
+          status: t.status || "inactive",
+          lengthM: Number(t.lengthM || 0),
+          widthM: Number(t.widthM || 0),
+          areaM2: Number(t.areaM2 || 0),
+          electricityIncluded: !!t.electricityIncluded,
+          roomFacilityIds: Array.isArray(t.roomFacilityIds) ? t.roomFacilityIds : [],
+          bathroomFacilityIds: Array.isArray(t.bathroomFacilityIds) ? t.bathroomFacilityIds : [],
+          rates: {
+            daily: Number(t.rates?.daily || 0),
+            weekly: Number(t.rates?.weekly || 0),
+            monthly: Number(t.rates?.monthly || 0),
+            yearly: Number(t.rates?.yearly || 0)
+          },
+          totalActiveRooms: activeRooms.length
+        };
+      });
+
+    let paymentAccount = {};
+    try {
+      const accountSnap = await getDoc(doc(db, "branchPaymentAccounts", branch.id));
+      if (accountSnap.exists() && accountSnap.data().status === "active") {
+        const a = accountSnap.data();
+        paymentAccount = {
+          bankName: a.bankName || "",
+          accountNumber: a.accountNumber || "",
+          accountHolder: a.accountHolder || ""
+        };
+      }
+    } catch (error) {
+      console.warn(`Rekening cabang ${branch.id} tidak dipublikasikan:`, error);
+    }
+
+    configWrites.push(setDoc(doc(configCol, branch.id), {
+      branchId: branch.id,
+      branchName: branch.name || "",
+      cityId: branch.cityId || "",
+      cityName: city.name || "",
+      active: true,
+      roomTypes: branchTypes,
+      paymentAccount,
+      publishedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    }));
+  }
+
+  await Promise.all([...locationWrites, ...configWrites]);
 }
 
 async function saveCity(event) {
