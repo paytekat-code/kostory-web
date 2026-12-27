@@ -1,1 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Master Fasilitas | Kostory PMS</title>
+  <link rel="stylesheet" href="./master-facilities.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard/">KOSTORY PMS</a>
+    <div class="top-actions"><span id="userLabel" class="user-label">Memeriksa sesi...</span><button id="logoutBtn" class="button button-light">Keluar</button></div>
+  </header>
+  <main class="container">
+    <div class="page-heading">
+      <div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Master Fasilitas</h1><p class="muted">Satu katalog fasilitas untuk seluruh cabang Kostory.</p></div>
+      <a class="button button-light" href="/master-data/">Kembali ke Kota & Cabang</a>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <div class="info">
+      <strong>Ketentuan pengelolaan</strong>
+      <p>Owner dapat menambah, mengubah nama, dan menonaktifkan fasilitas. Admin Pusat dan Pengurus Cabang hanya dapat melihat katalog. Fasilitas nonaktif tetap ditampilkan, tetapi nantinya tidak dapat dipilih untuk penggunaan baru.</p>
+    </div>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Fasilitas Kamar</h2><p class="muted">Untuk checklist spesifikasi setiap Tipe Kamar.</p></div><button class="button button-primary owner-only" data-add="room">+ Tambah Fasilitas</button></div>
+      <div class="facility-grid" id="roomList"><p class="empty">Memuat data...</p></div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Fasilitas Kamar Mandi</h2><p class="muted">Untuk checklist fasilitas kamar mandi setiap Tipe Kamar.</p></div><button class="button button-primary owner-only" data-add="bathroom">+ Tambah Fasilitas</button></div>
+      <div class="facility-grid" id="bathroomList"><p class="empty">Memuat data...</p></div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Fasilitas Umum Cabang</h2><p class="muted">Untuk checklist fasilitas umum pada masing-masing cabang.</p></div><button class="button button-primary owner-only" data-add="branch">+ Tambah Fasilitas</button></div>
+      <div class="facility-grid" id="branchList"><p class="empty">Memuat data...</p></div>
+    </section>
+    <p class="footnote">Katalog bersifat global. Menambahkan item baru membuatnya tersedia sebagai pilihan untuk semua cabang dan tipe kamar, tetapi tidak otomatis mencentangnya.</p>
+  </main>
 
+  <dialog id="facilityDialog" class="dialog">
+    <form id="facilityForm" method="dialog">
+      <div class="dialog-heading"><h2 id="dialogTitle">Tambah Fasilitas</h2><button class="icon-button" type="button" id="closeFacilityDialog" aria-label="Tutup">×</button></div>
+      <input type="hidden" id="facilityId">
+      <input type="hidden" id="facilityCategory">
+      <label>Nama Fasilitas<input id="facilityName" maxlength="80" required placeholder="Contoh: Exhaust Fan"></label>
+      <label>Status<select id="facilityStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+      <div class="dialog-actions"><button class="button button-light" type="button" id="cancelFacilityDialog">Batal</button><button id="saveBtn" class="button button-primary" value="default">Simpan</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="./master-facilities.js"></script>
+</body>
+</html>
