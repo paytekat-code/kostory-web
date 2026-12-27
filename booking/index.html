@@ -4,6 +4,15 @@
 <section class="panel"><div class="stephead"><div><small id="step-label">LANGKAH 01</small><h2 id="step-title">Identitas</h2></div><b id="step-count">1 / 4</b></div><div class="progress"><i id="progress"></i></div>
 <form id="booking-form">
 <section class="step active" data-step="1">
+<label>Rencana tanggal check-in *<input name="checkIn" type="date" required></label>
+<label>Durasi *<select name="duration" id="duration" required><option value="">Pilih durasi</option><option value="daily">Harian</option><option value="weekly">Mingguan</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option></select></label>
+<label>Lokasi Kostory / Kota *<select id="city" name="cityId" required><option value="">Memuat kota...</option></select></label>
+<label>Pilih Kostory / Cabang *<select name="branchId" id="branch" required disabled><option value="">Pilih kota terlebih dahulu</option></select></label>
+<label>Pilih tipe kamar *<select name="roomTypeId" id="room-type" required disabled><option value="">Pilih cabang terlebih dahulu</option></select></label>
+<div class="rate" id="rate-preview">Harga dan ketersediaan kamar akan ditampilkan setelah tipe kamar dipilih.</div>
+<div id="account" class="account" hidden></div>
+</section>
+<section class="step" data-step="2" hidden>
 <label>Nama lengkap sesuai identitas *<input name="name" required maxlength="100"></label>
 <label>No. Telepon/WhatsApp *<input name="phone" type="tel" required maxlength="20" placeholder="08xxxxxxxxxx"></label>
 <label>Jenis kelamin *<select name="gender" required><option value="">Pilih jenis kelamin</option><option>Pria</option><option>Wanita</option></select></label>
@@ -12,17 +21,10 @@
 <label>Alamat rumah sesuai KTP *<textarea name="address" required></textarea></label>
 <label>Pekerjaan *<select name="occupation" required><option value="">Pilih pekerjaan</option><option>Pegawai Swasta</option><option>ASN</option><option>TNI/POLRI</option><option>Wiraswasta</option><option>Profesional</option><option>Pelajar/Mahasiswa</option><option>Lainnya</option></select></label>
 <label>Perusahaan / Instansi / Sekolah / Universitas *<input name="company" required placeholder="Nama tempat bekerja atau belajar"></label>
+<label>Apakah membawa kendaraan? *<select name="vehicle" required><option value="">Pilih kendaraan</option><option value="Tidak membawa">Tidak membawa</option><option value="Sepeda motor">Sepeda motor</option><option value="Mobil">Mobil</option></select></label>
 <label>Apakah Anda merokok? *<select name="smoking" required><option value="">Pilih jawaban</option><option value="Ya">Ya</option><option value="Tidak">Tidak</option></select></label>
 <label>Adakah penyakit kritis? *<select name="criticalIllness" id="critical-illness" required><option value="">Pilih jawaban</option><option value="Ada">Ada</option><option value="Tidak">Tidak</option></select></label>
 <label id="illness-detail-wrap" hidden>Sebutkan penyakit kritis Anda *<textarea name="illnessDetail" id="illness-detail"></textarea></label>
-</section>
-<section class="step" data-step="2" hidden>
-<label>Rencana tanggal check-in *<input name="checkIn" type="date" required></label>
-<label>Durasi *<select name="duration" id="duration" required><option value="">Pilih durasi</option><option value="daily">Harian</option><option value="weekly">Mingguan</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option></select></label>
-<label>Lokasi Kostory / Kota *<select id="city" name="cityId" required><option value="">Memuat kota...</option></select></label>
-<label>Pilih Kostory / Cabang *<select name="branchId" id="branch" required disabled><option value="">Pilih kota terlebih dahulu</option></select></label>
-<label>Pilih tipe kamar *<select name="roomTypeId" id="room-type" required disabled><option value="">Pilih cabang terlebih dahulu</option></select></label>
-<div class="rate" id="rate-preview">Harga dan ketersediaan kamar akan ditampilkan setelah tipe kamar dipilih.</div>
 <label>Apakah tinggal bersama partner? *<select name="hasPartner" id="has-partner" required><option value="">Pilih jawaban</option><option value="Iya">Iya</option><option value="Tidak">Tidak</option></select></label>
 <div id="partner-fields" hidden>
 <label>Nama partner *<input name="partnerName" id="partner-name"></label>
@@ -31,7 +33,6 @@
 </div>
 <label>Apakah membawa alat elektronik/perlengkapan kamar sendiri? *<select name="bringsEquipment" id="brings-equipment" required><option value="">Pilih jawaban</option><option value="Iya">Iya</option><option value="Tidak">Tidak</option></select></label>
 <label id="equipment-wrap" hidden>Sebutkan perlengkapan dan alat elektronik yang dibawa *<textarea name="equipmentDetail" id="equipment-detail"></textarea></label>
-<div id="account" class="account" hidden></div>
 </section>
 <section class="step" data-step="3" hidden><label>Nama keluarga *<input name="familyName" required></label><label>Hubungan keluarga *<select name="familyRelation" required><option value="">Pilih hubungan</option><option>Ayah</option><option>Ibu</option><option>Suami</option><option>Istri</option><option>Anak</option><option>Saudara</option><option>Kerabat</option><option>Lainnya</option></select></label><label>Nomor WhatsApp keluarga *<input name="familyPhone" type="tel" required></label><label>Alamat keluarga<textarea name="familyAddress"></textarea></label></section>
 <section class="step" data-step="4" hidden><article class="terms"><h3>Syarat dan Ketentuan Booking</h3><p>Seluruh data yang diberikan harus benar. Pengajuan belum merupakan konfirmasi kamar tersedia. Booking fee Rp300.000 dibayarkan setelah admin mengirim konfirmasi. Penetapan kamar dilakukan setelah pembayaran diverifikasi. Untuk status waitlisted, kamar belum ditentukan dan menunggu ketersediaan.</p><label class="check"><input type="checkbox" name="bookingTermsAccepted" required> Saya menyetujui Syarat dan Ketentuan Booking Kostory.</label></article><article class="terms"><h3>Peraturan Tinggal di Kostory</h3><p>Saya bersedia membaca, memahami, dan mematuhi seluruh peraturan tinggal Kostory.</p><label class="check"><input type="checkbox" name="residenceRulesAccepted" required> Saya menyetujui Peraturan Tinggal di Kostory.</label></article><div class="notice">Tidak perlu mengunggah bukti transfer. Konfirmasi pembayaran dilakukan melalui WhatsApp dan diverifikasi oleh Admin/Pengurus.</div></section>
