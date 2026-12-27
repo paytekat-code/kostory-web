@@ -1,7 +1,7 @@
 import { watchAuth, logout } from "../firebase/auth.js";
 import { db } from "../firebase/firebase-config.js";
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc,
   serverTimestamp, query, where, documentId
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -102,6 +102,31 @@ function openBranchDialog(branch = null) {
   fillCityOptions(branch?.cityId || "");
   $("branchDialog").showModal();
 }
+
+// Publikasikan hanya nama kota/cabang dan status yang aman untuk formulir publik.
+// Data master asli tetap memerlukan login; formulir publik membaca bookingPublicLocations.
+async function publishBookingLocations() {
+  if (!isOwner()) return;
+  const publicCol = collection(db, "bookingPublicLocations");
+  const writes = [];
+  for (const city of cities) {
+    writes.push(setDoc(doc(publicCol, `city_${city.id}`), {
+      type: "city", cityId: city.id, cityName: city.name || "",
+      active: city.status === "active", updatedAt: serverTimestamp()
+    }));
+  }
+  for (const branch of branches) {
+    const city = cities.find(c => c.id === branch.cityId);
+    writes.push(setDoc(doc(publicCol, `branch_${branch.id}`), {
+      type: "branch", branchId: branch.id, branchName: branch.name || "",
+      cityId: branch.cityId || "", cityName: city?.name || "",
+      active: branch.status === "active" && city?.status === "active",
+      updatedAt: serverTimestamp()
+    }));
+  }
+  await Promise.all(writes);
+}
+
 async function saveCity(event) {
   event.preventDefault();
   if (!isOwner()) return showNotice("Hanya Owner yang dapat mengubah Master Kota.", "error");
@@ -118,7 +143,8 @@ async function saveCity(event) {
     $("cityDialog").close();
     await loadCities();
     await loadBranches();
-    showNotice("Master Kota berhasil disimpan.");
+    await publishBookingLocations();
+    showNotice("Master Kota berhasil disimpan dan lokasi booking dipublikasikan.");
   } catch (error) {
     console.error(error);
     showNotice("Gagal menyimpan kota. Periksa koneksi dan Firestore Rules.", "error");
@@ -143,7 +169,8 @@ async function saveBranch(event) {
     else await addDoc(collection(db, "branches"), { ...data, createdAt:serverTimestamp(), createdBy:currentProfile.uid });
     $("branchDialog").close();
     await loadBranches();
-    showNotice("Master Cabang berhasil disimpan.");
+    await publishBookingLocations();
+    showNotice("Master Cabang berhasil disimpan dan lokasi booking dipublikasikan.");
   } catch (error) {
     console.error(error);
     showNotice("Gagal menyimpan cabang. Pastikan kota aktif dan Firestore Rules sudah diperbarui.", "error");
@@ -188,6 +215,7 @@ watchAuth(async user => {
     });
     await loadCities();
     await loadBranches();
+    await publishBookingLocations();
   } catch (error) {
     console.error(error);
     showNotice("Tidak dapat memuat data. Periksa Firestore Rules dan koneksi.", "error");
