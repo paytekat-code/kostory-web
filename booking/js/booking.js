@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, getDoc, query, where, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { db } from "../../firebase/firebase-config.js";
 
-const ADMIN_WA = "628xxxxxxxxxx"; // Ganti dengan WhatsApp admin Kostory.
+const ADMIN_WA = "628131566168";
 const $ = (id) => document.getElementById(id);
 const form = $("booking-form");
 const steps = [...document.querySelectorAll(".step")];
@@ -43,7 +43,7 @@ $("city").addEventListener("change",()=>{
    .map(c=>`<option value="${escHtml(c.branchId)}">${escHtml(c.branchName)}</option>`).join("");
  $("room-type").disabled=true;$("room-type").innerHTML='<option value="">Pilih cabang terlebih dahulu</option>';
  selectedConfig=null;selectedRoomType=null;$("rate-preview").textContent="Pilih cabang dan tipe kamar untuk melihat harga serta ketersediaan.";
- $("account").hidden=true;
+
 });
 $("branch").addEventListener("change",async()=>{
  const branchId=$("branch").value;
@@ -55,7 +55,7 @@ $("branch").addEventListener("change",async()=>{
    if(!snap.exists()||snap.data().active!==true){
      $("room-type").innerHTML='<option value="">Konfigurasi tipe kamar belum dipublikasikan</option>';
      $("rate-preview").textContent="Lokasi tersedia, tetapi data tipe kamar, tarif, dan rekening cabang belum dipublikasikan oleh Admin.";
-     $("account").hidden=true;return;
+    return;
    }
    selectedConfig={id:snap.id,...snap.data()};
    const types=selectedConfig.roomTypes||[];
@@ -63,8 +63,7 @@ $("branch").addEventListener("change",async()=>{
    $("room-type").innerHTML='<option value="">'+(types.length?'Pilih tipe kamar':'Tipe kamar belum tersedia')+'</option>'+
      types.filter(t=>t.status!=="inactive").map(t=>`<option value="${escHtml(t.roomTypeId)}">${escHtml(t.name)}</option>`).join("");
    $("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";
-   const a=selectedConfig.paymentAccount;$("account").hidden=!a;
-   if(a)$("account").textContent=`REKENING PEMBAYARAN\n${a.bankName||""}\n${a.accountNumber||""}\na.n. ${a.accountHolder||""}\n\nBooking fee: ${rupiah(300000)}`;
+   // Rekening pembayaran tidak ditampilkan pada formulir publik. Admin mengirim instruksi setelah memeriksa pengajuan.
  }catch(error){
    console.error(error);$("room-type").innerHTML='<option value="">Gagal memuat tipe kamar</option>';
    $("rate-preview").textContent="Gagal membaca konfigurasi cabang. Periksa izin baca bookingPublicConfig.";
@@ -84,15 +83,51 @@ $("duration").addEventListener("change",updateRoomPreview);
 $("next").addEventListener("click",()=>{if(!validStep())return;if(current===1&&(!selectedConfig||!selectedRoomType)){ $("error").textContent="Pilih kota, cabang, dan tipe kamar.";return;}if(current===1&&!$("duration").value){$("error").textContent="Pilih durasi sewa.";return;}showStep(Math.min(4,current+1))});
 $("back").addEventListener("click",()=>showStep(Math.max(1,current-1)));
 function makeId(){const d=new Date(),yy=String(d.getFullYear()).slice(-2),mm=String(d.getMonth()+1).padStart(2,"0"),chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];return `BK-${yy}${mm}-${s}`}
+function calcAge(birthDate){
+ const birth=new Date(`${birthDate}T00:00:00`);
+ const today=new Date();
+ let age=today.getFullYear()-birth.getFullYear();
+ const beforeBirthday=today.getMonth()<birth.getMonth() ||
+   (today.getMonth()===birth.getMonth() && today.getDate()<birth.getDate());
+ if(beforeBirthday)age--;
+ return age;
+}
+function formatDateId(value){
+ const d=new Date(`${value}T00:00:00`);
+ return new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(d).toUpperCase();
+}
 form.addEventListener("submit",async e=>{
- e.preventDefault();if(!validStep())return;const b=$("submit");b.disabled=true;b.textContent="Menyimpan...";
+ e.preventDefault();if(!validStep())return;
+ const b=$("submit");b.disabled=true;b.textContent="Menyimpan pengajuan...";
  try{
  const f=Object.fromEntries(new FormData(form).entries()),bookingId=makeId(),rates=selectedRoomType.rates||{},account=selectedConfig.paymentAccount||{};
+ const rawPhone=String(f.phone||"").trim();
  const payload={bookingId,applicant:{name:f.name,phone:normalizePhone(f.phone),gender:f.gender,birthDate:f.birthDate,maritalStatus:f.maritalStatus,address:f.address,occupation:f.occupation,company:f.company,vehicle:f.vehicle,smoking:f.smoking,criticalIllness:f.criticalIllness,illnessDetail:f.criticalIllness==="Ada"?f.illnessDetail:""},stay:{cityId:selectedConfig.cityId||selectedCity,cityName:selectedConfig.cityName||selectedConfig.city||"",branchId:selectedConfig.branchId||selectedConfig.id,branchName:selectedConfig.branchName,roomTypeId:selectedRoomType.roomTypeId,roomTypeName:selectedRoomType.name,duration:f.duration,checkIn:f.checkIn,roomPrice:Number(rates[f.duration]||0),ratesSnapshot:rates,availableRoomsSnapshot:selectedRoomType.availableRooms??selectedRoomType.availableCount??null,hasPartner:f.hasPartner,partner:f.hasPartner==="Iya"?{name:f.partnerName,relation:f.partnerRelation,phone:normalizePhone(f.partnerPhone)}:null,bringsEquipment:f.bringsEquipment,equipmentDetail:f.bringsEquipment==="Iya"?f.equipmentDetail:""},familyContact:{name:f.familyName,relation:f.familyRelation,phone:normalizePhone(f.familyPhone),address:f.familyAddress||""},consents:{bookingTermsAccepted:true,residenceRulesAccepted:true},payment:{bookingFee:300000,status:"unverified",accountSnapshot:{bankName:account.bankName||"",accountNumber:account.accountNumber||"",accountHolder:account.accountHolder||""}},bookingStatus:"pending_payment",createdAt:serverTimestamp(),source:"public_web"};
- const ref=doc(db,"bookingRequests",bookingId);if((await getDoc(ref)).exists())throw new Error("ID booking bentrok. Silakan kirim ulang.");await setDoc(ref,payload);
- const msg=`Halo Admin Kostory, saya sudah mengirim pengajuan booking.\n\nID Booking: ${bookingId}\nNama: ${f.name}\nCabang: ${selectedConfig.branchName}\nTipe kamar: ${selectedRoomType.name}\nDurasi: ${$("duration").selectedOptions[0].text}\nRencana check-in: ${f.checkIn}\nHarga kamar: ${rupiah(rates[f.duration])}\n\nMohon konfirmasi booking fee Rp300.000 dan rekening pembayaran.`;
- window.location.href=`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;form.reset();
- }catch(err){$("error").textContent=err.message||"Pengajuan gagal disimpan. Coba kembali."}finally{b.disabled=false;b.textContent="Kirim Pengajuan"}
+ const ref=doc(db,"bookingRequests",bookingId);
+ if((await getDoc(ref)).exists())throw new Error("ID booking bentrok. Silakan kirim ulang.");
+ await setDoc(ref,payload);
+ const durationLabel={daily:"HARIAN",weekly:"MINGGUAN",monthly:"BULANAN",yearly:"TAHUNAN"}[f.duration]||String(f.duration).toUpperCase();
+ const partnerSentence=f.hasPartner==="Iya"
+   ? `, dan Rencana akan tinggal bersama ${f.partnerRelation} saya ${f.partnerName}`
+   : "";
+ const msg=[
+   "Halo Admin Kostory",
+   "",
+   `Perkenalkan saya ${f.name}, ${f.gender} (${calcAge(f.birthDate)} tahun), saya telah mengajukan untuk booking untuk Kost ${durationLabel}, yang rencana akan Check-in tanggal ${formatDateId(f.checkIn)}, di ${String(selectedConfig.branchName||"").toUpperCase()}.`,
+   "",
+   `Saya ${f.maritalStatus}, bekerja sebagai ${f.occupation} di ${f.company}${partnerSentence}.`,
+   "",
+   "Saya telah menyetujui syarat dan ketentuan booking, dan bersedia mematuhi Peraturan Tinggal di Kostory.",
+   "",
+   `No Whatsapp : ${rawPhone}`,
+   `No Pengajuan : ${bookingId}`,
+   "",
+   "Terimakasih"
+ ].join("\n");
+ b.textContent="Mengarahkan ke WhatsApp...";
+ window.location.href=`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(msg)}`;
+ }catch(err){console.error(err);$("error").textContent=err.message||"Pengajuan gagal disimpan. Coba kembali."}
+ finally{b.disabled=false;b.textContent="Pengajuan Booking via WhatsApp"}
 });
 $("year").textContent=new Date().getFullYear();showStep(1);
  loadConfigs().catch(e=>{console.error("Gagal memuat lokasi booking:",e);$("city").innerHTML='<option value="">Gagal memuat data kota</option>';$("error").textContent=`Data lokasi belum dapat dimuat: ${e.message}`;});
