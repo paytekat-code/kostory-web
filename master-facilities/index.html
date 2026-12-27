@@ -38,12 +38,12 @@
 
   <dialog id="facilityDialog" class="dialog">
     <form id="facilityForm" method="dialog">
-      <div class="dialog-heading"><h2 id="dialogTitle">Tambah Fasilitas</h2><button class="icon-button" value="cancel" aria-label="Tutup">×</button></div>
+      <div class="dialog-heading"><h2 id="dialogTitle">Tambah Fasilitas</h2><button class="icon-button" type="button" id="closeFacilityDialog" aria-label="Tutup">×</button></div>
       <input type="hidden" id="facilityId">
       <input type="hidden" id="facilityCategory">
       <label>Nama Fasilitas<input id="facilityName" maxlength="80" required placeholder="Contoh: Exhaust Fan"></label>
       <label>Status<select id="facilityStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
-      <div class="dialog-actions"><button class="button button-light" value="cancel">Batal</button><button id="saveBtn" class="button button-primary" value="default">Simpan</button></div>
+      <div class="dialog-actions"><button class="button button-light" type="button" id="cancelFacilityDialog">Batal</button><button id="saveBtn" class="button button-primary" value="default">Simpan</button></div>
     </form>
   </dialog>
   <script type="module" src="./master-facilities.js"></script>

@@ -96,6 +96,8 @@ document.body.addEventListener("click", event => {
   if (item) openDialog(item.category, item);
 });
 $("facilityForm").addEventListener("submit", saveFacility);
+$("closeFacilityDialog").addEventListener("click", () => $("facilityDialog").close());
+$("cancelFacilityDialog").addEventListener("click", () => $("facilityDialog").close());
 $("logoutBtn").addEventListener("click", async () => {
   await logout();
   location.replace("/login/");
