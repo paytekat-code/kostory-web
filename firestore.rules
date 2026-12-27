@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -6,12 +5,6 @@ service cloud.firestore {
 
     function signedIn() {
       return request.auth != null;
-    }
-
-    function ownerEmail() {
-      return signedIn()
-        && request.auth.token.email == 'paytekat@gmail.com'
-        && request.auth.token.email_verified == true;
     }
 
     function userPath(uid) {
@@ -24,9 +17,53 @@ service cloud.firestore {
         && get(userPath(request.auth.uid)).data.status == 'active';
     }
 
+    function profile() {
+      return get(userPath(request.auth.uid)).data;
+    }
+
     function isOwner() {
+      return activeProfile() && profile().role == 'owner';
+    }
+
+    function isAdmin() {
+      return activeProfile() && profile().role == 'admin_pusat';
+    }
+
+    function isAssignedBranch(branchId) {
       return activeProfile()
-        && get(userPath(request.auth.uid)).data.role == 'owner';
+        && profile().role == 'pengurus_cabang'
+        && branchId in profile().assignedBranches;
+    }
+
+    function cityPath(cityId) {
+      return /databases/$(database)/documents/cities/$(cityId);
+    }
+
+    function validCity(data) {
+      return data.keys().hasOnly([
+          'name', 'status', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasAll(['name', 'status', 'createdAt', 'updatedAt', 'createdBy'])
+        && data.name is string
+        && data.name.size() > 0
+        && data.status in ['active', 'inactive'];
+    }
+
+    function validBranch(data) {
+      return data.keys().hasOnly([
+          'name', 'cityId', 'address', 'status',
+          'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.keys().hasAll([
+          'name', 'cityId', 'address', 'status',
+          'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.cityId is string
+        && data.address is string
+        && data.status in ['active', 'inactive']
+        && exists(cityPath(data.cityId));
     }
 
     match /users/{uid} {
@@ -34,8 +71,11 @@ service cloud.firestore {
         request.auth.uid == uid || isOwner()
       );
 
-      // Bootstrap Owner pertama
-      allow create: if ownerEmail()
+      // Bootstrap Owner pertama. Setelah profil Owner terbuat,
+      // sebaiknya permission create ini dinonaktifkan.
+      allow create: if signedIn()
+        && request.auth.token.email == 'paytekat@gmail.com'
+        && request.auth.token.email_verified == true
         && request.auth.uid == uid
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == 'paytekat@gmail.com'
@@ -46,7 +86,31 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Koleksi lain tetap tertutup sementara
+    match /cities/{cityId} {
+      // Daftar kota dapat dibaca akun aktif agar pilihan kota
+      // tersedia saat melihat cabang yang ditugaskan.
+      allow read: if activeProfile();
+      allow create, update: if isOwner()
+        && validCity(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if isOwner() || isAdmin() || isAssignedBranch(resource.__name__.segments[4]);
+
+      allow create: if isOwner()
+        && validBranch(request.resource.data);
+
+      allow update: if isOwner()
+        && validBranch(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+
+      allow delete: if false;
+    }
+
+    // Collection lain tetap tertutup sampai modulnya dibuat
+    // dan aturan akses masing-masing disepakati.
     match /{document=**} {
       allow read, write: if false;
     }
