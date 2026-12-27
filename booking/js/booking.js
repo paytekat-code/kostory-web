@@ -16,28 +16,58 @@ $("critical-illness").addEventListener("change",()=>{const on=$("critical-illnes
 $("has-partner").addEventListener("change",()=>{const on=$("has-partner").value==="Iya";$("partner-fields").hidden=!on;["partner-name","partner-relation","partner-phone"].forEach(id=>$(id).required=on)});
 $("brings-equipment").addEventListener("change",()=>{const on=$("brings-equipment").value==="Iya";$("equipment-wrap").hidden=!on;$("equipment-detail").required=on});
 
+let publicCities=[], publicBranches=[];
+function escHtml(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
 async function loadConfigs(){
- const snap=await getDocs(query(collection(db,"bookingPublicConfig"),where("active","==",true)));
- configs=snap.docs.map(d=>({id:d.id,...d.data()}));
- const cities=[...new Map(configs.map(c=>[c.cityId||c.cityName,{id:c.cityId||c.cityName,name:c.cityName||c.city||"Kota belum diberi nama"}])).values()];
- $("city").innerHTML='<option value="">Pilih kota</option>'+cities.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
- if(!cities.length)throw new Error("Belum ada konfigurasi booking aktif yang dipublikasikan untuk kota/cabang.");
+ const [locSnap, cfgSnap]=await Promise.all([
+   getDocs(query(collection(db,"bookingPublicLocations"),where("active","==",true))),
+   getDocs(query(collection(db,"bookingPublicConfig"),where("active","==",true)))
+ ]);
+ const locations=locSnap.docs.map(d=>({id:d.id,...d.data()}));
+ publicCities=locations.filter(x=>x.type==="city");
+ publicBranches=locations.filter(x=>x.type==="branch");
+ configs=cfgSnap.docs.map(d=>({id:d.id,...d.data()}));
+ $("city").innerHTML='<option value="">Pilih kota</option>'+publicCities
+   .sort((a,b)=>(a.cityName||"").localeCompare(b.cityName||"","id"))
+   .map(c=>`<option value="${escHtml(c.cityId)}">${escHtml(c.cityName)}</option>`).join("");
+ if(!publicCities.length)throw new Error("Belum ada kota aktif yang dipublikasikan dari Master Data. Login sebagai Owner ke /master-data/ untuk sinkronisasi.");
 }
 $("city").addEventListener("change",()=>{
  selectedCity=$("city").value;
- const branches=configs.filter(c=>(c.cityId||c.cityName)===selectedCity);
- $("branch").disabled=false;$("branch").innerHTML='<option value="">Pilih cabang Kostory</option>'+branches.map(c=>`<option value="${c.branchId||c.id}">${c.branchName}</option>`).join("");
+ const branches=publicBranches.filter(c=>c.cityId===selectedCity);
+ $("branch").disabled=!branches.length;
+ $("branch").innerHTML='<option value="">'+(branches.length?'Pilih cabang Kostory':'Belum ada cabang aktif di kota ini')+'</option>'+
+   branches.sort((a,b)=>(a.branchName||"").localeCompare(b.branchName||"","id"))
+   .map(c=>`<option value="${escHtml(c.branchId)}">${escHtml(c.branchName)}</option>`).join("");
  $("room-type").disabled=true;$("room-type").innerHTML='<option value="">Pilih cabang terlebih dahulu</option>';
  selectedConfig=null;selectedRoomType=null;$("rate-preview").textContent="Pilih cabang dan tipe kamar untuk melihat harga serta ketersediaan.";
  $("account").hidden=true;
 });
-$("branch").addEventListener("change",()=>{
- selectedConfig=configs.find(c=>(c.branchId||c.id)===$("branch").value)||null;
- const types=selectedConfig?.roomTypes||[];
- $("room-type").disabled=!selectedConfig;$("room-type").innerHTML='<option value="">Pilih tipe kamar</option>'+types.filter(t=>t.status!=="inactive").map(t=>`<option value="${t.roomTypeId}">${t.name}</option>`).join("");
- selectedRoomType=null;$("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";
- const a=selectedConfig?.paymentAccount;$("account").hidden=!a;
- if(a)$("account").textContent=`REKENING PEMBAYARAN\n${a.bankName||""}\n${a.accountNumber||""}\na.n. ${a.accountHolder||""}\n\nBooking fee: ${rupiah(300000)}`;
+$("branch").addEventListener("change",async()=>{
+ const branchId=$("branch").value;
+ selectedConfig=null;selectedRoomType=null;
+ $("room-type").disabled=true;$("room-type").innerHTML='<option value="">Memuat tipe kamar...</option>';
+ if(!branchId)return;
+ try{
+   const snap=await getDoc(doc(db,"bookingPublicConfig",branchId));
+   if(!snap.exists()||snap.data().active!==true){
+     $("room-type").innerHTML='<option value="">Konfigurasi tipe kamar belum dipublikasikan</option>';
+     $("rate-preview").textContent="Lokasi tersedia, tetapi data tipe kamar, tarif, dan rekening cabang belum dipublikasikan oleh Admin.";
+     $("account").hidden=true;return;
+   }
+   selectedConfig={id:snap.id,...snap.data()};
+   const types=selectedConfig.roomTypes||[];
+   $("room-type").disabled=!types.length;
+   $("room-type").innerHTML='<option value="">'+(types.length?'Pilih tipe kamar':'Tipe kamar belum tersedia')+'</option>'+
+     types.filter(t=>t.status!=="inactive").map(t=>`<option value="${escHtml(t.roomTypeId)}">${escHtml(t.name)}</option>`).join("");
+   $("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";
+   const a=selectedConfig.paymentAccount;$("account").hidden=!a;
+   if(a)$("account").textContent=`REKENING PEMBAYARAN\n${a.bankName||""}\n${a.accountNumber||""}\na.n. ${a.accountHolder||""}\n\nBooking fee: ${rupiah(300000)}`;
+ }catch(error){
+   console.error(error);$("room-type").innerHTML='<option value="">Gagal memuat tipe kamar</option>';
+   $("rate-preview").textContent="Gagal membaca konfigurasi cabang. Periksa izin baca bookingPublicConfig.";
+ }
 });
 function updateRoomPreview(){
  selectedRoomType=(selectedConfig?.roomTypes||[]).find(t=>t.roomTypeId===$("room-type").value)||null;
