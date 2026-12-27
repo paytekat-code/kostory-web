@@ -10,7 +10,7 @@
 <label>Pilih Kostory / Cabang *<select name="branchId" id="branch" required disabled><option value="">Pilih kota terlebih dahulu</option></select></label>
 <label>Pilih tipe kamar *<select name="roomTypeId" id="room-type" required disabled><option value="">Pilih cabang terlebih dahulu</option></select></label>
 <div class="rate" id="rate-preview">Harga dan ketersediaan kamar akan ditampilkan setelah tipe kamar dipilih.</div>
-<div id="account" class="account" hidden></div>
+
 </section>
 <section class="step" data-step="2" hidden>
 <label>Nama lengkap sesuai identitas *<input name="name" required maxlength="100"></label>
@@ -35,5 +35,68 @@
 <label id="equipment-wrap" hidden>Sebutkan perlengkapan dan alat elektronik yang dibawa *<textarea name="equipmentDetail" id="equipment-detail"></textarea></label>
 </section>
 <section class="step" data-step="3" hidden><label>Nama keluarga *<input name="familyName" required></label><label>Hubungan keluarga *<select name="familyRelation" required><option value="">Pilih hubungan</option><option>Ayah</option><option>Ibu</option><option>Suami</option><option>Istri</option><option>Anak</option><option>Saudara</option><option>Kerabat</option><option>Lainnya</option></select></label><label>Nomor WhatsApp keluarga *<input name="familyPhone" type="tel" required></label><label>Alamat keluarga<textarea name="familyAddress"></textarea></label></section>
-<section class="step" data-step="4" hidden><article class="terms"><h3>Syarat dan Ketentuan Booking</h3><p>Seluruh data yang diberikan harus benar. Pengajuan belum merupakan konfirmasi kamar tersedia. Booking fee Rp300.000 dibayarkan setelah admin mengirim konfirmasi. Penetapan kamar dilakukan setelah pembayaran diverifikasi. Untuk status waitlisted, kamar belum ditentukan dan menunggu ketersediaan.</p><label class="check"><input type="checkbox" name="bookingTermsAccepted" required> Saya menyetujui Syarat dan Ketentuan Booking Kostory.</label></article><article class="terms"><h3>Peraturan Tinggal di Kostory</h3><p>Saya bersedia membaca, memahami, dan mematuhi seluruh peraturan tinggal Kostory.</p><label class="check"><input type="checkbox" name="residenceRulesAccepted" required> Saya menyetujui Peraturan Tinggal di Kostory.</label></article><div class="notice">Tidak perlu mengunggah bukti transfer. Konfirmasi pembayaran dilakukan melalui WhatsApp dan diverifikasi oleh Admin/Pengurus.</div></section>
-<p class="error" id="error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="back" hidden>Kembali</button><button type="button" id="next">Lanjutkan →</button><button type="submit" id="submit" hidden>Kirim Pengajuan</button></div></form></section></main><footer>© <span id="year"></span> Kostory · When Stories Find a Home</footer><script type="module" src="js/booking.js"></script></body></html>
+<section class="step" data-step="4" hidden>
+<article class="terms">
+<h3>SYARAT DAN KETENTUAN BOOKING &amp; PELUNASAN KAMAR – KOSTORY</h3>
+<h4>1. KETENTUAN BOOKING FEE</h4>
+<ul>
+<li>Untuk mengamankan/mengunci kamar (lock unit), calon penghuni wajib membayar Booking Fee sebesar Rp300.000,-.</li>
+<li>Pembayaran hanya dianggap sah jika ditransfer ke rekening resmi atas nama [Nama Pemilik / Manajemen Kostory].</li>
+<li>Calon penghuni wajib mengirimkan bukti transfer serta foto KTP/identitas diri yang masih berlaku untuk proses verifikasi dan pencatatan reservasi.</li>
+</ul>
+<h4>2. PELUNASAN &amp; CHECK-IN</h4>
+<ul>
+<li>Pelunasan biaya sewa kamar dilakukan penuh pada saat check-in (sebelum serah terima kunci/akses kamar).</li>
+<li>Jam check-in dimulai pukul 14.00 WIB, dan jam check-out maksimal pukul 12.00 WIB.</li>
+<li>Keterlambatan check-in tanpa konfirmasi lebih dari 2 x 24 jam dari tanggal yang telah disepakati dapat mengakibatkan booking dianggap batal dan kamar kembali dibuka untuk umum.</li>
+</ul>
+<h4>3. PERUBAHAN STATUS MENJADI DEPOSIT &amp; PENGEMBALIAN</h4>
+<ul>
+<li>Setelah calon penghuni melakukan pelunasan dan resmi check-in, Booking Fee sebesar Rp300.000,- otomatis berubah status menjadi Deposit (Uang Jaminan).</li>
+<li>Deposit akan dikembalikan penuh maksimal 7 x 24 jam setelah tanggal check-out, dengan syarat kondisi kamar baik, bersih, tidak ada kerusakan fasilitas akibat kelalaian penghuni, dan seluruh kunci/kartu akses telah dikembalikan lengkap.</li>
+<li>Apabila terdapat kerusakan fasilitas atau kehilangan kunci/akses, biaya perbaikan/penggantian akan dipotong langsung dari uang deposit.</li>
+</ul>
+<h4>4. PEMBATALAN, PERUBAHAN JADWAL (RESCHEDULE), &amp; EARLY CHECK-OUT</h4>
+<ul>
+<li>Pembatalan oleh calon penghuni: Apabila calon penghuni membatalkan pemesanan sebelum check-in, Booking Fee yang telah dibayarkan tidak dapat dikembalikan (non-refundable).</li>
+<li>Early Check-out: Apabila penghuni melakukan check-out lebih awal sebelum masa sewa berakhir, biaya sewa yang telah dibayarkan tidak dapat dikembalikan (non-refundable) dengan alasan apa pun. (Catatan: pengembalian Deposit tetap mengikuti ketentuan pada poin 3).</li>
+<li>Reschedule (perubahan tanggal masuk): Diperbolehkan maksimal 1 (satu) kali dengan konfirmasi paling lambat H-3 sebelum tanggal check-in selama kamar masih tersedia, dengan batas pergeseran tanggal maksimal 14 hari dari jadwal awal.</li>
+<li>Pembatalan oleh pihak Kostory: Jika terjadi force majeure atau kendala teknis pada kamar yang telah dibooking, pihak Kostory akan menawarkan kamar pengganti yang setara atau mengembalikan Booking Fee sebesar 100%.</li>
+</ul>
+<label class="check"><input type="checkbox" name="bookingTermsAccepted" required> Saya menyetujui Syarat dan Ketentuan Booking Kostory.</label>
+</article>
+<article class="terms">
+<h3>PERATURAN TINGGAL DI KOSTORY</h3>
+<h4>1. KETENTUAN HUNIAN &amp; TAMU</h4>
+<ul>
+<li>Satu kamar hanya diperuntukkan bagi 1 orang / maksimal 2 orang sesuai tipe kamar. Penambahan penghuni di luar kesepakatan awal wajib dilaporkan dan akan dikenakan biaya tambahan.</li>
+<li>Tamu diperbolehkan berkunjung hingga pukul 21.00 WIB di area bersama (lobi/ruang tamu).</li>
+<li>Tamu tidak diperkenankan memasuki kamar dan/atau menginap, kecuali merupakan saudara kandung atau pasangan resmi (suami/istri, orang tua, anak, adik/kakak kandung), dengan menunjukkan Surat Nikah resmi, KTP, dan Kartu Keluarga.</li>
+</ul>
+<h4>2. KETERTIBAN, KEBERSIHAN, &amp; KEAMANAN</h4>
+<ul>
+<li>Penghuni wajib menjaga ketenangan, terutama pada jam istirahat (pukul 21.00 – 06.00 WIB), serta menghindari suara bising yang mengganggu penghuni lain.</li>
+<li>Menjaga kebersihan kamar dan area bersama. Sampah wajib dibuang pada tempat yang telah disediakan sesuai kategorinya (tidak meninggalkan sampah di lorong atau depan kamar).</li>
+<li>Setiap penghuni wajib menutup pintu kost dan gerbang/pintu akses utama saat masuk atau keluar demi keamanan bersama.</li>
+<li>Dilarang keras membawa, menyimpan, atau menggunakan narkotika, minuman keras, senjata tajam/api, serta melakukan segala bentuk aktivitas yang melanggar hukum di lingkungan Kostory.</li>
+<li>Dilarang merokok, menggunakan vape, atau membakar sesuatu (lilin/dupa) di dalam kamar demi keamanan dan menghindari alarm kebakaran/bau menyengat. Pelanggaran berupa aktivitas merokok/vape di dalam kamar akan dikenakan denda sebesar Rp500.000,- per kejadian dan/atau per puntung rokok yang ditemukan. (Merokok hanya diperbolehkan di area terbuka yang ditentukan, jika ada).</li>
+<li>Tidak diperbolehkan membawa hewan peliharaan ke dalam area kost.</li>
+</ul>
+<h4>3. PENGGUNAAN FASILITAS KAMAR &amp; BERSAMA</h4>
+<ul>
+<li>Penghuni wajib menggunakan seluruh fasilitas kamar (AC, water heater, kasur, lemari, meja, Wi-Fi) dan fasilitas bersama (dapur, kulkas, area jemur, parkiran) secara wajar dan bijak.</li>
+<li>Wajib mematikan lampu, AC, dan perangkat elektronik lainnya saat meninggalkan kamar dalam keadaan kosong untuk menghemat energi dan mencegah risiko korsleting listrik.</li>
+<li>Dilarang memaku, mengebor, menempel stiker permanen, atau memodifikasi cat/struktur dinding dan furnitur kamar tanpa izin pengelola.</li>
+<li>Dilarang menggunakan peralatan elektronik berdaya besar yang tidak diizinkan (seperti kompor listrik pribadi, mesin cuci mini, dll.) di dalam kamar.</li>
+<li>Kerusakan &amp; Kehilangan: Segala bentuk kerusakan fasilitas atau kehilangan kunci/kartu akses akibat kelalaian penghuni akan dibebankan sesuai biaya perbaikan/penggantian dan dapat dipotong langsung dari Deposit (Rp300.000,-). Apabila biaya melebihi deposit, penghuni wajib melunasi selisihnya.</li>
+</ul>
+<h4>4. SANKSI PELANGGARAN</h4>
+<ul>
+<li>Pelanggaran ringan akan diberikan teguran lisan hingga tertulis dari manajemen Kostory.</li>
+<li>Pelanggaran berat (aktivitas melanggar hukum, perusakan disengaja, atau mengabaikan teguran berulang) dapat mengakibatkan pemutusan sewa sepihak oleh pihak Kostory tanpa pengembalian sisa uang sewa dan deposit.</li>
+</ul>
+<label class="check"><input type="checkbox" name="residenceRulesAccepted" required> Saya menyetujui Peraturan Tinggal di Kostory.</label>
+</article>
+<div class="notice">Setelah pengajuan berhasil disimpan, WhatsApp akan terbuka untuk mengirim konfirmasi kepada Admin Kostory.</div>
+</section>
+<p class="error" id="error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="back" hidden>Kembali</button><button type="button" id="next">Lanjutkan →</button><button type="submit" id="submit" class="whatsapp-button" hidden>Pengajuan Booking via WhatsApp</button></div></form></section></main><footer>© <span id="year"></span> Kostory · When Stories Find a Home</footer><script type="module" src="js/booking.js"></script></body></html>
