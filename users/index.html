@@ -1,1 +1,40 @@
-
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173f35">
+  <title>Manajemen Pengguna | Kostory PMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="users.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="../dashboard/">KOSTORY <small>PMS</small></a><div class="top-actions"><span id="userLabel">Memeriksa sesi...</span><button id="logoutBtn" class="btn ghost">Keluar</button></div></header>
+<main class="shell">
+  <div class="page-head"><div><p class="eyebrow">BUILD 03 · USER MANAGEMENT</p><h1>Manajemen Pengguna</h1><p class="muted">Kelola akun, hak akses, dan permintaan perubahan profil Kostory.</p></div><a class="btn ghost" href="../dashboard/">Kembali ke Dashboard</a></div>
+  <div id="notice" class="notice" role="status"></div>
+  <section id="ownerArea" hidden>
+    <div class="stats"><article class="stat"><span>Total pengguna</span><b id="totalUsers">0</b></article><article class="stat"><span>Akun aktif</span><b id="activeUsers">0</b></article><article class="stat"><span>Menunggu klaim</span><b id="pendingInvites">0</b></article><article class="stat"><span>Pengajuan profil</span><b id="pendingRequests">0</b></article></div>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">REGISTRASI</p><h2>Daftarkan pengguna baru</h2></div></div>
+      <form id="inviteForm" class="form-grid">
+        <label>Nama lengkap<input id="fullName" maxlength="100" required placeholder="Nama staf"></label>
+        <label>Email Gmail<input id="email" type="email" maxlength="254" required placeholder="nama@gmail.com"></label>
+        <label>Nomor WhatsApp<input id="whatsapp" type="tel" maxlength="20" required placeholder="08xxxxxxxxxx"></label>
+        <label>Role<select id="role" required><option value="pengurus_cabang">Pengurus Cabang</option><option value="admin_pusat">Admin Pusat</option></select></label>
+        <fieldset class="branch-field"><legend>Cabang yang dikelola</legend><div id="branchChecks" class="checks">Memuat cabang...</div><small>Admin Pusat tidak dibatasi penugasan cabang.</small></fieldset>
+        <div class="form-actions"><button class="btn primary" type="submit" id="inviteSubmit">Daftarkan pengguna</button></div>
+      </form>
+    </section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">DAFTAR AKUN</p><h2>Pengguna Kostory</h2></div><input id="userSearch" class="search" type="search" placeholder="Cari nama / email"></div><div class="table-wrap"><table><thead><tr><th>Pengguna</th><th>Role</th><th>Cabang</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="usersRows"><tr><td colspan="5">Memuat data...</td></tr></tbody></table></div></section>
+    <section class="panel"><div class="panel-head"><div><p class="eyebrow">PERSETUJUAN OWNER</p><h2>Pengajuan perubahan profil</h2></div></div><div id="requestsList" class="request-list">Memuat pengajuan...</div></section>
+  </section>
+  <section id="staffArea" hidden>
+    <section class="panel"><p class="eyebrow">PROFIL SAYA</p><h2>Ajukan perubahan profil</h2><p class="muted">Perubahan nama dan WhatsApp memerlukan persetujuan Owner.</p><form id="profileForm" class="form-grid"><label>Nama lengkap<input id="staffName" maxlength="100" required></label><label>Nomor WhatsApp<input id="staffWhatsapp" type="tel" maxlength="20" required></label><div class="form-actions"><button class="btn primary" type="submit">Kirim pengajuan</button></div></form></section>
+    <section class="panel"><p class="eyebrow">RIWAYAT</p><h2>Pengajuan saya</h2><div id="myRequests" class="request-list">Memuat riwayat...</div></section>
+  </section>
+</main>
+<dialog id="editDialog"><form id="editForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">PENGATURAN AKUN</p><h2>Edit pengguna</h2></div><button type="button" class="close" id="closeEdit">×</button></div><input type="hidden" id="editUid"><label>Nama lengkap<input id="editName" required maxlength="100"></label><label>Nomor WhatsApp<input id="editWhatsapp" type="tel" maxlength="20" required></label><label>Role<select id="editRole"><option value="admin_pusat">Admin Pusat</option><option value="pengurus_cabang">Pengurus Cabang</option></select></label><fieldset><legend>Cabang penugasan</legend><div id="editBranchChecks" class="checks"></div></fieldset><label>Status<select id="editStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label><div class="form-actions"><button type="button" class="btn ghost" id="cancelEdit">Batal</button><button type="submit" class="btn primary">Simpan perubahan</button></div></form></dialog>
+<script type="module" src="users.js"></script>
+</body></html>
