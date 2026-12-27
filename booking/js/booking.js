@@ -5,9 +5,9 @@ const ADMIN_WA = "628xxxxxxxxxx"; // Ganti dengan WhatsApp admin Kostory.
 const $ = (id) => document.getElementById(id);
 const form = $("booking-form");
 const steps = [...document.querySelectorAll(".step")];
-let current=1, configs=[], selectedConfig=null, selectedRoomType=null, selectedCity=null;
+let current=1, selectedConfig=null, selectedRoomType=null, selectedCity=null;
 
-function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)===n;s.hidden=!on;s.classList.toggle("active",on)});$("step-label").textContent=`LANGKAH 0${n}`;$("step-title").textContent=["","Pilihan Kost dan Kamar","Identitas Calon Penghuni","Kontak Keluarga","Persetujuan"][n];$("step-count").textContent=`${n} / 4`;$("progress").style.width=`${n*25}%`;$("back").hidden=n===1;$("next").hidden=n===4;$("submit").hidden=n!==4;$("error").textContent=""}
+function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)===n;s.hidden=!on;s.classList.toggle("active",on)});$("step-label").textContent=`LANGKAH 0${n}`;$("step-title").textContent=["","Rencana Tinggal","Identitas Calon Penghuni","Kontak Keluarga","Persetujuan"][n];$("step-count").textContent=`${n} / 4`;$("progress").style.width=`${n*25}%`;$("back").hidden=n===1;$("next").hidden=n===4;$("submit").hidden=n!==4;$("error").textContent=""}
 function validStep(){const active=steps[current-1];for(const el of active.querySelectorAll("input,select,textarea")){if(el.disabled||el.type==="checkbox"&&el.closest("[hidden]"))continue;if(!el.checkValidity()){el.reportValidity();return false}}return true}
 function rupiah(v){return Number(v||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}
 function normalizePhone(v){let p=String(v||"").replace(/\D/g,"");if(p.startsWith("0"))p="62"+p.slice(1);return p}
@@ -20,18 +20,19 @@ let publicCities=[], publicBranches=[];
 function escHtml(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 async function loadConfigs(){
- const [locSnap, cfgSnap]=await Promise.all([
-   getDocs(query(collection(db,"bookingPublicLocations"),where("active","==",true))),
-   getDocs(query(collection(db,"bookingPublicConfig"),where("active","==",true)))
- ]);
+ // Hanya membaca lokasi publik. bookingPublicConfig sengaja tidak di-query
+ // karena Firestore Rules hanya mengizinkan get per dokumen cabang, bukan list.
+ const locSnap = await getDocs(query(
+   collection(db,"bookingPublicLocations"),
+   where("active","==",true)
+ ));
  const locations=locSnap.docs.map(d=>({id:d.id,...d.data()}));
  publicCities=locations.filter(x=>x.type==="city");
  publicBranches=locations.filter(x=>x.type==="branch");
- configs=cfgSnap.docs.map(d=>({id:d.id,...d.data()}));
  $("city").innerHTML='<option value="">Pilih kota</option>'+publicCities
    .sort((a,b)=>(a.cityName||"").localeCompare(b.cityName||"","id"))
    .map(c=>`<option value="${escHtml(c.cityId)}">${escHtml(c.cityName)}</option>`).join("");
- if(!publicCities.length)throw new Error("Belum ada kota aktif yang dipublikasikan dari Master Data. Login sebagai Owner ke /master-data/ untuk sinkronisasi.");
+ if(!publicCities.length)throw new Error("Belum ada kota aktif yang dipublikasikan. Login sebagai Owner, buka /master-data/, lalu muat ulang halaman booking.");
 }
 $("city").addEventListener("change",()=>{
  selectedCity=$("city").value;
@@ -94,4 +95,4 @@ form.addEventListener("submit",async e=>{
  }catch(err){$("error").textContent=err.message||"Pengajuan gagal disimpan. Coba kembali."}finally{b.disabled=false;b.textContent="Kirim Pengajuan"}
 });
 $("year").textContent=new Date().getFullYear();showStep(1);
-loadConfigs().catch(e=>{$("city").innerHTML='<option value="">Data kota/cabang belum tersedia</option>';$("error").textContent=`Konfigurasi booking belum tersedia: ${e.message}`});
+ loadConfigs().catch(e=>{console.error("Gagal memuat lokasi booking:",e);$("city").innerHTML='<option value="">Gagal memuat data kota</option>';$("error").textContent=`Data lokasi belum dapat dimuat: ${e.message}`;});
