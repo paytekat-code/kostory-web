@@ -1,1 +1,38 @@
-
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Master Tipe Kamar | Kostory PMS</title>
+  <link rel="stylesheet" href="./room-types.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/dashboard/">KOSTORY PMS</a><div class="top-actions"><span id="userLabel">Memeriksa sesi...</span><button id="logoutBtn" class="button light" type="button">Keluar</button></div></header>
+<main class="container">
+  <div class="page-heading"><div><p class="eyebrow">BUILD 02 · MASTER DATA</p><h1>Master Tipe Kamar</h1><p class="muted">Kelola tipe kamar secara terpisah untuk setiap cabang Kostory.</p></div><a class="button light" href="/master-data/">Kembali ke Kota & Cabang</a></div>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  <section class="panel">
+    <h2>Pilih Cabang</h2><p class="muted">Daftar tipe kamar ditampilkan berdasarkan cabang yang dipilih.</p>
+    <label class="field-label" for="branchSelect">Cabang Kostory</label><select id="branchSelect"><option value="">Memuat cabang...</option></select>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Daftar Tipe Kamar</h2><p class="muted">Nama, ukuran, fasilitas, dan tarif dapat berbeda untuk setiap cabang.</p></div><button id="addBtn" class="button primary" type="button">+ Tambah Tipe Kamar</button></div>
+    <div id="roomTypeList" class="type-list"><p class="empty">Pilih cabang terlebih dahulu.</p></div>
+  </section>
+  <div class="info"><strong>Hak akses</strong><p>Owner dapat menambah, mengubah, dan menonaktifkan tipe kamar. Admin Pusat dan Pengurus Cabang mengajukan perubahan untuk persetujuan Owner. Pengurus hanya dapat melihat cabang yang ditugaskan.</p></div>
+</main>
+<dialog id="typeDialog" class="dialog"><form id="typeForm" method="dialog">
+  <div class="dialog-heading"><h2 id="dialogTitle">Tambah Tipe Kamar</h2><button id="closeDialog" class="x-button" type="button" aria-label="Tutup">×</button></div>
+  <input id="typeId" type="hidden">
+  <label>Nama Tipe Kamar<input id="typeName" maxlength="100" required placeholder="Contoh: Single Bed Standard"></label>
+  <div class="two"><label>Panjang (meter)<input id="lengthM" type="number" min="0.1" step="0.01" required></label><label>Lebar (meter)<input id="widthM" type="number" min="0.1" step="0.01" required></label></div>
+  <div class="area-preview"><span>Luas otomatis</span><strong id="areaPreview">0 m²</strong><small id="areaEquation">Panjang × Lebar</small></div>
+  <fieldset><legend>Spesifikasi listrik</legend><label class="check"><input id="electricityIncluded" type="checkbox"> Listrik termasuk dalam tarif</label></fieldset>
+  <fieldset><legend>Fasilitas Kamar</legend><div id="roomFacilities" class="checks">Memuat fasilitas...</div></fieldset>
+  <fieldset><legend>Fasilitas Kamar Mandi</legend><div id="bathFacilities" class="checks">Memuat fasilitas...</div></fieldset>
+  <fieldset><legend>Tarif sewa (Rp)</legend><div class="two"><label>Harian<input id="rateDaily" type="number" min="0" step="1000" required></label><label>Mingguan<input id="rateWeekly" type="number" min="0" step="1000" required></label><label>Bulanan<input id="rateMonthly" type="number" min="0" step="1000" required></label><label>Tahunan<input id="rateYearly" type="number" min="0" step="1000" required></label></div></fieldset>
+  <label>Status<select id="typeStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+  <div class="dialog-actions"><button id="cancelDialog" class="button light" type="button">Batal</button><button class="button primary" type="submit">Simpan</button></div>
+</form></dialog>
+<script type="module" src="./room-types.js"></script>
+</body></html>
