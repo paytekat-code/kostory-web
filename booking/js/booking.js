@@ -5,42 +5,12 @@ const ADMIN_WA = "628131566168";
 const $ = (id) => document.getElementById(id);
 const form = $("booking-form");
 const steps = [...document.querySelectorAll(".step")];
-let current=1, selectedConfig=null, selectedRoomType=null, selectedCity=null;
+let current=1, selectedConfig=null, selectedRoomType=null, selectedCity=null, availabilityCheckSequence=0;
 
 function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)===n;s.hidden=!on;s.classList.toggle("active",on)});$("step-label").textContent=`LANGKAH 0${n}`;$("step-title").textContent=["","Rencana Tinggal","Identitas Calon Penghuni","Kontak Keluarga","Persetujuan"][n];$("step-count").textContent=`${n} / 4`;$("progress").style.width=`${n*25}%`;$("back").hidden=n===1;$("next").hidden=n===4;$("submit").hidden=n!==4;$("error").textContent=""}
 function validStep(){const active=steps[current-1];for(const el of active.querySelectorAll("input,select,textarea")){if(el.disabled||el.type==="checkbox"&&el.closest("[hidden]"))continue;if(!el.checkValidity()){el.reportValidity();return false}}return true}
 function rupiah(v){return Number(v||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}
 function normalizePhone(v){let p=String(v||"").replace(/\D/g,"");if(p.startsWith("0"))p="62"+p.slice(1);return p}
-function localDateOnly(date){
- const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
- return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-}
-function minimumLeadDays(duration){
- return ({daily:2,weekly:3,monthly:14,yearly:14})[duration]??null;
-}
-function getMinimumCheckIn(duration){
- const days=minimumLeadDays(duration);
- if(days==null)return "";
- const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+days);
- return localDateOnly(d);
-}
-function validateCheckIn(){
- const duration=$("duration").value,date=$("booking-form").elements.checkIn.value;
- const min=getMinimumCheckIn(duration);
- const input=$("booking-form").elements.checkIn;
- input.min=min;
- if(!duration||!date){$("date-rule-note").textContent="Pilih durasi untuk melihat batas minimum check-in.";return false}
- const labels={daily:"Harian minimal H-2",weekly:"Mingguan minimal H-3",monthly:"Bulanan minimal H-14",yearly:"Tahunan minimal H-14"};
- $("date-rule-note").textContent=`Ketentuan: ${labels[duration]}. Check-in paling cepat ${formatDateId(min)}.`;
- if(date<min){
-   input.setCustomValidity(`Tanggal check-in untuk booking ${duration} harus minimal ${min}.`);
-   $("error").textContent=`Tanggal check-in belum memenuhi ketentuan ${labels[duration]}.`;
-   return false;
- }
- input.setCustomValidity("");
- return true;
-}
-
 function toggleConditional(selectId,wrapId,fieldIds,required){const on=$(selectId).value==="Iya"||$(selectId).value==="Ada";$(wrapId).hidden=!on;fieldIds.forEach(id=>$(id).required=on)}
 $("critical-illness")?.addEventListener("change",()=>{const on=$("critical-illness").value==="Ada";if($("illness-detail-wrap"))$("illness-detail-wrap").hidden=!on;if($("illness-detail"))$("illness-detail").required=on});
 $("has-partner")?.addEventListener("change",()=>{const on=$("has-partner").value==="Iya";if($("partner-fields"))$("partner-fields").hidden=!on;["partner-name","partner-relation","partner-phone"].forEach(id=>{if($(id))$(id).required=on})});
@@ -99,21 +69,33 @@ $("branch").addEventListener("change",async()=>{
    $("rate-preview").textContent="Gagal membaca konfigurasi cabang. Periksa izin baca bookingPublicConfig.";
  }
 });
-function updateRoomPreview(){
+async function updateRoomPreview(){
  selectedRoomType=(selectedConfig?.roomTypes||[]).find(t=>t.roomTypeId===$("room-type").value)||null;
  if(!selectedRoomType){$("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";return}
- const duration=$("duration").value,rate=selectedRoomType.rates?.[duration];
- const activeCount=selectedRoomType.totalActiveRooms;
- const rateText=rate==null?"Tarif untuk durasi ini belum tersedia.":`Harga ${$("duration").selectedOptions[0].text}: ${rupiah(rate)}`;
- const availability=activeCount==null?"Jumlah kamar belum dipublikasikan.":`Jumlah nomor kamar aktif: ${activeCount}`;
- $("rate-preview").textContent=`${selectedRoomType.name}\n${rateText}\n${availability}`;
+ const checkSequence=++availabilityCheckSequence;
+ const duration=$("duration").value,rate=selectedRoomType.rates?.[duration],rateText=rate==null?"Tarif untuk durasi ini belum tersedia.":`Harga ${$("duration").selectedOptions[0]?.text||duration}: ${rupiah(rate)}`;
+ const checkIn=document.querySelector('[name="checkIn"]')?.value;
+ if(!duration||!checkIn){$("rate-preview").textContent=`${selectedRoomType.name}\n${rateText}\nPilih tanggal check-in dan durasi untuk memeriksa ketersediaan.`;return}
+ try{
+  const start=toDate(checkIn),end=addDurationPublic(checkIn,duration);if(!start||!end)throw new Error("Tanggal atau durasi tidak valid.");
+  const branchId=selectedConfig.branchId||selectedConfig.id;
+  const blocks=await getDocs(query(collection(db,"bookingPublicAvailability"),where("branchId","==",branchId)));
+  if(checkSequence!==availabilityCheckSequence)return;
+  const blockedRoomIds=new Set(blocks.docs.map(d=>d.data()).filter(b=>b.roomTypeId===selectedRoomType.roomTypeId&&isOverlapping(b,start,end)).map(b=>b.roomId));
+  const total=Math.max(0,Number(selectedRoomType.totalActiveRooms||0));
+  const available=Math.max(0,total-blockedRoomIds.size);
+  const status=available>0?"✓ Kamar tersedia":"✕ Kamar full booked";
+  const note=available>0?"Silakan lanjutkan pengajuan booking.":"Kamar sedang penuh. Pengajuan Anda akan dimasukkan ke Waiting List.";
+  $("rate-preview").innerHTML=`<strong>${escHtml(selectedRoomType.name)}</strong><br>${escHtml(rateText)}<br><strong class="availability-status ${available>0?"available":"full"}">${status}</strong><br>${escHtml(note)}`;
+ }catch(error){if(checkSequence!==availabilityCheckSequence)return;console.error("Availability check",error);$("rate-preview").textContent=`${selectedRoomType.name}\n${rateText}\nStatus ketersediaan belum dapat diperiksa. Silakan muat ulang atau hubungi Admin.`}
 }
+function toDate(value){const d=new Date(`${value}T00:00:00`);return Number.isNaN(d.getTime())?null:d}
+function addDurationPublic(value,duration){const d=toDate(value);if(!d)return null;if(duration==="daily")d.setDate(d.getDate()+1);else if(duration==="weekly")d.setDate(d.getDate()+7);else if(duration==="monthly")d.setMonth(d.getMonth()+1);else if(duration==="yearly")d.setFullYear(d.getFullYear()+1);else return null;return d}
+function isOverlapping(block,start,end){const bs=toDate(block.startDate);if(!bs||bs>=end)return false;if(block.blocksUntilReleased)return true;const be=toDate(block.endDate);return !be||be>start}
 $("room-type").addEventListener("change",updateRoomPreview);
 $("duration").addEventListener("change",updateRoomPreview);
-$("duration").addEventListener("change",()=>{validateCheckIn();updateRoomPreview()});
-$("booking-form").elements.checkIn.addEventListener("change",validateCheckIn);
-
-$("next").addEventListener("click",()=>{if(!validStep())return;if(current===1&&(!selectedConfig||!selectedRoomType)){ $("error").textContent="Pilih kota, cabang, dan tipe kamar.";return;}if(current===1&&!$("duration").value){$("error").textContent="Pilih durasi sewa.";return;}if(current===1&&!validateCheckIn())return;showStep(Math.min(4,current+1))});
+document.querySelector('[name="checkIn"]')?.addEventListener("change",updateRoomPreview);
+$("next").addEventListener("click",()=>{if(!validStep())return;if(current===1&&(!selectedConfig||!selectedRoomType)){ $("error").textContent="Pilih kota, cabang, dan tipe kamar.";return;}if(current===1&&!$("duration").value){$("error").textContent="Pilih durasi sewa.";return;}showStep(Math.min(4,current+1))});
 $("back").addEventListener("click",()=>showStep(Math.max(1,current-1)));
 function makeId(){const d=new Date(),yy=String(d.getFullYear()).slice(-2),mm=String(d.getMonth()+1).padStart(2,"0"),chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];return `BK-${yy}${mm}-${s}`}
 function calcAge(birthDate){
@@ -130,12 +112,12 @@ function formatDateId(value){
  return new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(d).toUpperCase();
 }
 form.addEventListener("submit",async e=>{
- e.preventDefault();if(!validStep())return;if(!validateCheckIn()){showStep(1);return;}
+ e.preventDefault();if(!validStep())return;
  const b=$("submit");b.disabled=true;b.textContent="Menyimpan pengajuan...";
  try{
  const f=Object.fromEntries(new FormData(form).entries()),bookingId=makeId(),rates=selectedRoomType.rates||{},account=selectedConfig.paymentAccount||{};
  const rawPhone=String(f.phone||"").trim();
- const payload={bookingId,applicant:{name:f.name,phone:normalizePhone(f.phone),gender:f.gender,birthDate:f.birthDate,maritalStatus:f.maritalStatus,address:f.address,occupation:f.occupation,company:f.company,vehicle:f.vehicle,smoking:f.smoking,criticalIllness:f.criticalIllness,illnessDetail:f.criticalIllness==="Ada"?f.illnessDetail:""},stay:{cityId:selectedConfig.cityId||selectedCity,cityName:selectedConfig.cityName||selectedConfig.city||"",branchId:selectedConfig.branchId||selectedConfig.id,branchName:selectedConfig.branchName,roomTypeId:selectedRoomType.roomTypeId,roomTypeName:selectedRoomType.name,duration:f.duration,checkIn:f.checkIn,roomPrice:Number(rates[f.duration]||0),ratesSnapshot:rates,availableRoomsSnapshot:selectedRoomType.availableRooms??selectedRoomType.availableCount??null,hasPartner:f.hasPartner,partner:f.hasPartner==="Iya"?{name:f.partnerName,relation:f.partnerRelation,phone:normalizePhone(f.partnerPhone)}:null,bringsEquipment:f.bringsEquipment,equipmentDetail:f.bringsEquipment==="Iya"?f.equipmentDetail:""},familyContact:{name:f.familyName,relation:f.familyRelation,phone:normalizePhone(f.familyPhone),address:f.familyAddress||""},consents:{bookingTermsAccepted:true,residenceRulesAccepted:true},payment:{bookingFee:300000,status:"unverified",accountSnapshot:{bankName:account.bankName||"",accountNumber:account.accountNumber||"",accountHolder:account.accountHolder||""}},bookingStatus:"pending_payment",createdAt:serverTimestamp(),source:"public_web"};
+ const payload={bookingId,applicant:{name:f.name,phone:normalizePhone(f.phone),gender:f.gender,birthDate:f.birthDate,maritalStatus:f.maritalStatus,address:f.address,occupation:f.occupation,company:f.company,vehicle:f.vehicle,smoking:f.smoking,criticalIllness:f.criticalIllness,illnessDetail:f.criticalIllness==="Ada"?f.illnessDetail:""},stay:{cityId:selectedConfig.cityId||selectedCity,cityName:selectedConfig.cityName||selectedConfig.city||"",branchId:selectedConfig.branchId||selectedConfig.id,branchName:selectedConfig.branchName,roomTypeId:selectedRoomType.roomTypeId,roomTypeName:selectedRoomType.name,duration:f.duration,checkIn:f.checkIn,roomPrice:Number(rates[f.duration]||0),ratesSnapshot:rates,hasPartner:f.hasPartner,partner:f.hasPartner==="Iya"?{name:f.partnerName,relation:f.partnerRelation,phone:normalizePhone(f.partnerPhone)}:null,bringsEquipment:f.bringsEquipment,equipmentDetail:f.bringsEquipment==="Iya"?f.equipmentDetail:""},familyContact:{name:f.familyName,relation:f.familyRelation,phone:normalizePhone(f.familyPhone),address:f.familyAddress||""},consents:{bookingTermsAccepted:true,residenceRulesAccepted:true},payment:{bookingFee:300000,status:"unverified",accountSnapshot:{bankName:account.bankName||"",accountNumber:account.accountNumber||"",accountHolder:account.accountHolder||""}},bookingStatus:"pending_payment",createdAt:serverTimestamp(),source:"public_web"};
  const ref=doc(db,"bookingRequests",bookingId);
  if((await getDoc(ref)).exists())throw new Error("ID booking bentrok. Silakan kirim ulang.");
  await setDoc(ref,payload);
