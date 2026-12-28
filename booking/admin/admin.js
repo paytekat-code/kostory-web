@@ -109,7 +109,7 @@ function detailProfileMarkup(r){
  ];
  return `<section id="profile-panel" class="change-box profile-panel" hidden><div class="profile-head"><h3>Detail Profil Pemohon</h3><button type="button" id="profile-close" class="profile-close">Tutup detail</button></div><div class="profile-grid">${rows.map(([k,v])=>`<div class="profile-field"><small>${safe(k)}</small><div>${safe(v||"-")}</div></div>`).join("")}</div></section>`;
 }
-function openDetail(r){
+async function openDetail(r){
  if(!r)return;activeRecord=r;
  const content=$("detail-content");
  content.innerHTML=`<div class="detail-title-row"><div><h2>${safe(r.applicant?.name||"-")}</h2><p class="muted">${safe(r.id)} · ${safe(r.stay?.branchName||"")}</p></div><button type="button" id="profile-toggle" class="profile-toggle">Detail Profil</button></div><p>WhatsApp: ${safe(r.applicant?.phone||"-")}<br>Tipe kamar: <b>${safe(r.stay?.roomTypeName||"-")}</b><br>Rencana check-in: ${formatDateLong(r.stay?.checkIn)}<br>Durasi: <b>${durationLabel(r.stay?.duration)}</b><br>Syarat penetapan Booked: ${bookedLeadTimeMessage(r)}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Booking fee: <b>${r.payment?.status==="verified"?"Terverifikasi":"Belum diverifikasi"}</b><br>Pelunasan kamar: <b>${r.payment?.roomPaymentStatus==="paid"?"Lunas":"Belum lunas"}</b><br>Status pembayaran: <b>${isFullyPaid(r)?"LUNAS":"BELUM LUNAS"}</b><br>Status booking: <b>${safe(r.bookingStatus||"-")}</b></p>${detailProfileMarkup(r)}
