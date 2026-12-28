@@ -1,83 +1,62 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { auth, db } from "../../firebase/firebase-config.js";
-const ADMIN_WA="628xxxxxxxxxx"; // Ganti nomor WA admin/pengurus.
-const $=id=>document.getElementById(id);let profile=null,records=[];
+const $=id=>document.getElementById(id);let profile=null,records=[],activeRecord=null,changeTypes=[];
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
 const phone=p=>String(p||"").replace(/\D/g,"").replace(/^0/,"62");
 async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
 function render(){const f=$("status").value;const rows=records.filter(r=>f==="all"||r.bookingStatus===f);$("list").innerHTML=rows.length?rows.map(r=>`<article class="item"><div><b>${r.applicant?.name||"-"}</b> <span class="tag">${r.bookingStatus||"-"}</span><br><small>${r.id} · ${r.stay?.branchName||r.stay?.branchId||""} · ${r.stay?.checkIn||""}</small><p>${r.stay?.roomTypeName||""} · ${money(r.stay?.roomPrice)} / ${r.stay?.duration||""}</p><small>Booking fee: ${r.payment?.status==="verified"?"Terverifikasi":"Belum diverifikasi"}</small></div><button data-id="${r.id}">Kelola</button></article>`).join(""):"Tidak ada data booking.";document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openDetail(records.find(r=>r.id===b.dataset.id))))}
-function openDetail(r){if(!r)return;const content=$("detail-content");content.innerHTML=`<h2>${r.applicant?.name||"-"}</h2><p class="muted">${r.id} · ${r.stay?.branchName||""}</p><p>WhatsApp: ${r.applicant?.phone||"-"}<br>Tipe kamar: ${r.stay?.roomTypeName||"-"}<br>Rencana check-in: ${r.stay?.checkIn||"-"}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Status pembayaran: <b>${r.payment?.status||"unverified"}</b><br>Status booking: <b>${r.bookingStatus}</b></p><div class="field"><label>Nomor kamar (isi untuk status booked)</label><select id="room"><option value="">Pilih kamar tersedia</option></select></div><div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Pembayaran</button><button id="book" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button></div><p id="feedback" class="muted"></p>`;$("detail").showModal();loadRooms(r);$("payment-wa").onclick=()=>sendPaymentInstructions(r);$("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};$("book").onclick=async()=>{const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");await save(r,{bookingStatus:"booked",roomAssignment:{roomId:selected[0],roomNumber:selected[1],assignedAt:serverTimestamp(),assignedBy:auth.currentUser.uid}},"Status booked tersimpan.")};$("wait").onclick=async()=>{await save(r,{bookingStatus:"waitlisted",roomAssignment:null},"Status waitlisted tersimpan.")};$("wa").onclick=()=>sendStatus(r)}
-function addDuration(dateString,duration){
-  const d=new Date(`${dateString}T00:00:00`);
-  if(Number.isNaN(d.getTime())) return null;
-  if(duration==="daily") d.setDate(d.getDate()+1);
-  else if(duration==="weekly") d.setDate(d.getDate()+7);
-  else if(duration==="monthly") d.setMonth(d.getMonth()+1);
-  else if(duration==="yearly") d.setFullYear(d.getFullYear()+1);
-  else return null;
-  return d;
+function openDetail(r){
+ if(!r)return;activeRecord=r;
+ const content=$("detail-content");
+ content.innerHTML=`<h2>${r.applicant?.name||"-"}</h2><p class="muted">${r.id} · ${r.stay?.branchName||""}</p><p>WhatsApp: ${r.applicant?.phone||"-"}<br>Tipe kamar: <b>${r.stay?.roomTypeName||"-"}</b><br>Rencana check-in: ${r.stay?.checkIn||"-"}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Status pembayaran: <b>${r.payment?.status||"unverified"}</b><br>Status booking: <b>${r.bookingStatus}</b></p>
+ <div class="field"><label>Nomor kamar (isi untuk status booked)</label><select id="room"><option value="">Pilih kamar tersedia</option></select></div>
+ <div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Pembayaran</button><button id="book" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button></div>
+ <hr><section class="change-box"><h3>Ubah Tipe Kamar</h3><p class="muted">Gunakan jika tipe kamar awal tidak tersedia atau calon penghuni meminta alternatif.</p><div class="field"><label>Tipe kamar pengganti</label><select id="change-type"><option value="">Memuat tipe kamar...</option></select></div><div class="field"><label>Harga sesuai durasi booking</label><p id="change-price" class="muted">Pilih tipe kamar.</p></div><div class="field"><label>Nomor kamar tersedia</label><select id="change-room"><option value="">Pilih tipe kamar terlebih dahulu</option></select></div><div class="actions"><button id="change-wa">Kirim penawaran via WhatsApp</button><button id="change-save" disabled>Simpan setelah disetujui</button></div><p id="change-feedback" class="muted">Perubahan belum disimpan. Minta persetujuan calon penghuni terlebih dahulu.</p></section>
+ <p id="feedback" class="muted"></p>`;
+ $("detail").showModal();loadRooms(r);loadChangeTypes(r);
+ $("payment-wa").onclick=()=>sendPaymentInstructions(r);
+ $("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};
+ $("book").onclick=async()=>{const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");await save(r,{bookingStatus:"booked",roomAssignment:{roomId:selected[0],roomNumber:selected[1],assignedAt:serverTimestamp(),assignedBy:auth.currentUser.uid}},"Status booked tersimpan.")};
+ $("wait").onclick=async()=>{await save(r,{bookingStatus:"waitlisted",roomAssignment:null},"Status waitlisted tersimpan.")};
+ $("wa").onclick=()=>sendStatus(r);
+ $("change-type").onchange=()=>refreshChangeRooms(r);
+ $("change-wa").onclick=()=>sendChangeOffer(r);
+ $("change-save").onclick=()=>saveRoomTypeChange(r);
 }
-function dateAt(dateString){
-  const d=new Date(`${dateString||""}T00:00:00`);
-  return Number.isNaN(d.getTime())?null:d;
+function dateAt(s){const d=new Date(`${s||""}T00:00:00`);return Number.isNaN(d.getTime())?null:d}
+function addDuration(s,duration){const d=dateAt(s);if(!d)return null;if(duration==="daily")d.setDate(d.getDate()+1);else if(duration==="weekly")d.setDate(d.getDate()+7);else if(duration==="monthly")d.setMonth(d.getMonth()+1);else if(duration==="yearly")d.setFullYear(d.getFullYear()+1);else return null;return d}
+function blocksRoom(b,start,end,currentId){if(b.id===currentId||b.bookingStatus!=="booked"||!b.roomAssignment?.roomId)return false;const os=dateAt(b.stay?.checkIn);if(!os)return false;if(b.stay?.duration==="monthly")return os<end;const oe=addDuration(b.stay?.checkIn,b.stay?.duration);if(!oe)return true;return os<end&&oe>start}
+async function getAvailableRooms(r,typeId){
+ const [rs,bs]=await Promise.all([getDocs(query(collection(db,"rooms"),where("branchId","==",r.stay.branchId),where("status","==","active"))),getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",r.stay.branchId)))]);
+ const start=dateAt(r.stay?.checkIn),end=addDuration(r.stay?.checkIn,r.stay?.duration);
+ if(!start||!end)throw new Error("Tanggal check-in atau durasi booking tidak valid.");
+ const bookings=bs.docs.map(d=>({id:d.id,...d.data()}));
+ return rs.docs.filter(d=>d.data().roomTypeId===typeId&&!bookings.some(b=>b.roomAssignment?.roomId===d.id&&blocksRoom(b,start,end,r.id))).map(d=>({id:d.id,...d.data()}));
 }
-function bookingBlocksRoom(other,requestedStart,requestedEnd,currentId){
-  if(other.id===currentId||other.bookingStatus!=="booked"||!other.roomAssignment?.roomId) return false;
-  const otherStart=dateAt(other.stay?.checkIn);
-  if(!otherStart) return false;
-  // Penghuni bulanan dianggap otomatis memperpanjang masa tinggal,
-  // sehingga kamar tetap terkunci sampai status booking/penempatan diakhiri.
-  if(other.stay?.duration==="monthly") return otherStart<requestedEnd;
-  const otherEnd=addDuration(other.stay?.checkIn,other.stay?.duration);
-  if(!otherEnd) return true; // durasi tak dikenal: amankan kamar, jangan anggap tersedia
-  return otherStart<requestedEnd && otherEnd>requestedStart;
-}
-async function loadRooms(r){
-  try{
-    const [roomSnap,bookingSnap]=await Promise.all([
-      getDocs(query(collection(db,"rooms"),where("branchId","==",r.stay.branchId),where("status","==","active"))),
-      getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",r.stay.branchId)))
-    ]);
-    const requestedStart=dateAt(r.stay?.checkIn);
-    const requestedEnd=addDuration(r.stay?.checkIn,r.stay?.duration);
-    const select=$("room");
-    select.innerHTML='<option value="">Pilih kamar tersedia</option>';
-    if(!requestedStart||!requestedEnd){
-      $("feedback").textContent="Tanggal check-in atau durasi booking tidak valid.";
-      return;
-    }
-    const bookings=bookingSnap.docs.map(d=>({id:d.id,...d.data()}));
-    const matchingRooms=roomSnap.docs.filter(d=>{
-      const room=d.data();
-      return room.roomTypeId===r.stay.roomTypeId;
-    });
-    const available=matchingRooms.filter(roomDoc=>{
-      const roomId=roomDoc.id;
-      return !bookings.some(b=>
-        b.roomAssignment?.roomId===roomId &&
-        bookingBlocksRoom(b,requestedStart,requestedEnd,r.id)
-      );
-    });
-    available.forEach(d=>{
-      const room=d.data();
-      const option=document.createElement("option");
-      option.value=d.id+"|"+room.roomNumber;
-      option.textContent=`${r.stay.roomTypeName||"Tipe kamar"} — ${room.roomNumber}`;
-      select.append(option);
-    });
-    if(!available.length){
-      $("feedback").textContent=matchingRooms.length
-        ?"Tidak ada nomor kamar dengan tipe ini yang tersedia pada periode tersebut."
-        :"Belum ada nomor kamar aktif untuk tipe kamar booking ini.";
-    }else{
-      $("feedback").textContent=`${available.length} kamar sesuai tipe dan periode tersedia.`;
-    }
-  }catch(e){
-    $("feedback").textContent="Daftar kamar tidak dapat dimuat: "+e.message;
-  }
-}
-function sendPaymentInstructions(r){const msg=`Halo ${r.applicant.name}, berikut konfirmasi pengajuan booking Kostory Anda.
+async function loadRooms(r){try{const rooms=await getAvailableRooms(r,r.stay.roomTypeId);const select=$("room");select.innerHTML='<option value="">Pilih kamar tersedia</option>';rooms.forEach(x=>{const o=document.createElement("option");o.value=x.id+"|"+x.roomNumber;o.textContent=`${r.stay.roomTypeName||"Tipe kamar"} — ${x.roomNumber}`;select.append(o)});$("feedback").textContent=rooms.length?`${rooms.length} kamar sesuai tipe dan periode tersedia.`:"Tidak ada kamar untuk tipe dan periode ini."}catch(e){$("feedback").textContent="Daftar kamar tidak dapat dimuat: "+e.message}}
+async function loadChangeTypes(r){try{const snap=await getDocs(query(collection(db,"roomTypes"),where("branchId","==",r.stay.branchId),where("status","==","active")));changeTypes=snap.docs.map(d=>({id:d.id,...d.data()}));const sel=$("change-type");sel.innerHTML='<option value="">Pilih tipe kamar pengganti</option>'+changeTypes.filter(t=>t.id!==r.stay.roomTypeId).map(t=>`<option value="${t.id}">${t.name||"Tipe kamar"}</option>`).join("");if(changeTypes.filter(t=>t.id!==r.stay.roomTypeId).length===0)sel.innerHTML='<option value="">Tidak ada tipe kamar alternatif aktif</option>'}catch(e){$("change-feedback").textContent="Tipe kamar tidak dapat dimuat: "+e.message}}
+function selectedChange(r){const t=changeTypes.find(x=>x.id===$("change-type").value);if(!t)return null;const price=Number(t.rates?.[r.stay.duration]||0);return {type:t,price}}
+async function refreshChangeRooms(r){const choice=selectedChange(r);$("change-room").innerHTML='<option value="">Memuat kamar tersedia...</option>';$("change-save").disabled=true;if(!choice){$("change-price").textContent="Pilih tipe kamar.";return} $("change-price").textContent=money(choice.price)+" / "+r.stay.duration;try{const rooms=await getAvailableRooms(r,choice.type.id);$("change-room").innerHTML='<option value="">Pilih nomor kamar</option>'+rooms.map(x=>`<option value="${x.id}|${x.roomNumber}">${x.roomNumber}</option>`).join("");$("change-feedback").textContent=rooms.length?`${rooms.length} kamar alternatif tersedia. Kirim penawaran dan tunggu persetujuan penghuni.`:"Tidak ada kamar alternatif yang tersedia pada periode ini."}catch(e){$("change-room").innerHTML='<option value="">Tidak dapat memuat kamar</option>';$("change-feedback").textContent=e.message}}
+function sendChangeOffer(r){const choice=selectedChange(r),room=$("change-room").value;if(!choice||!room){$("change-feedback").textContent="Pilih tipe dan nomor kamar pengganti terlebih dahulu.";return}const number=room.split("|")[1];const msg=`Halo ${r.applicant.name}, terkait pengajuan booking Kostory Anda:
+
+ID Booking: ${r.id}
+Tipe kamar awal: ${r.stay.roomTypeName}
+Kami menawarkan perubahan menjadi:
+Tipe kamar: ${choice.type.name}
+Nomor kamar: ${number}
+Harga baru (${r.stay.duration}): ${money(choice.price)}
+Rencana check-in: ${r.stay.checkIn}
+
+Mohon konfirmasi apakah Anda menyetujui perubahan tipe kamar dan harga tersebut. Perubahan baru akan kami simpan setelah mendapat persetujuan Anda.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank");$("change-save").disabled=false;$("change-feedback").textContent="Penawaran WhatsApp dibuka. Klik Simpan setelah disetujui hanya setelah calon penghuni menyatakan setuju."}
+async function saveRoomTypeChange(r){const choice=selectedChange(r),room=$("change-room").value;if(!choice||!room){$("change-feedback").textContent="Pilih tipe dan nomor kamar terlebih dahulu.";return}if(r.payment?.status!=="verified"){$("change-feedback").textContent="Verifikasi booking fee terlebih dahulu sebelum menyimpan perubahan.";return}const [roomId,roomNumber]=room.split("|");try{
+ // Periksa ulang ketersediaan tepat sebelum menyimpan.
+ const available=await getAvailableRooms(r,choice.type.id);if(!available.some(x=>x.id===roomId))throw new Error("Kamar baru saja terpakai atau tidak lagi tersedia. Muat ulang pilihan kamar.");
+ const old={roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,roomAssignment:r.roomAssignment||null,changedAt:new Date().toISOString(),changedBy:auth.currentUser.uid};
+ await updateDoc(doc(db,"bookingRequests",r.id),{"stay.roomTypeId":choice.type.id,"stay.roomTypeName":choice.type.name,"stay.roomPrice":choice.price,"stay.ratesSnapshot":choice.type.rates||{},"roomAssignment":{roomId,roomNumber,assignedAt:serverTimestamp(),assignedBy:auth.currentUser.uid},"bookingStatus":"booked",changeHistory:arrayUnion(old),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+ $("change-feedback").textContent="Perubahan tipe kamar tersimpan dan riwayat tipe/harga awal dicatat.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
+ }catch(e){$("change-feedback").textContent="Gagal menyimpan perubahan: "+e.message}}
+async function sendPaymentInstructions(r){const feedback=$("feedback");feedback.textContent="Memeriksa rekening aktif cabang...";try{const branchId=String(r.stay?.branchId||"").trim();if(!branchId)throw new Error("ID cabang pada data booking tidak ditemukan.");const snap=await getDoc(doc(db,"branchPaymentAccounts",branchId));if(!snap.exists())throw new Error("Rekening cabang belum terdaftar di Master Rekening.");const a=snap.data();const bank=String(a.bankName||"").trim(),number=String(a.accountNumber||"").trim(),holder=String(a.accountHolder||"").trim();if(a.status!=="active"||!bank||!number||!holder)throw new Error("Rekening cabang belum aktif atau datanya belum lengkap.");const msg=`Halo ${r.applicant.name}, berikut konfirmasi pengajuan booking Kostory Anda.
 
 ID Booking: ${r.id}
 Booking fee yang harus ditransfer: ${money(r.payment?.bookingFee||300000)}
@@ -85,11 +64,31 @@ Harga kamar (${r.stay.duration}): ${money(r.stay.roomPrice)} — wajib dilunasi 
 Rencana check-in: ${r.stay.checkIn}
 
 Rekening pembayaran:
-${r.payment?.accountSnapshot?.bankName||""}
-${r.payment?.accountSnapshot?.accountNumber||""}
-a.n. ${r.payment?.accountSnapshot?.accountHolder||""}
+${bank}
+${number}
+a.n. ${holder}
 
-Setelah transfer, mohon konfirmasi melalui WhatsApp ini. Tidak perlu mengunggah bukti transfer.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
+Setelah transfer, kirim bukti transfer disini.
+
+More info :
+08131566168`;feedback.textContent="";window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}catch(e){feedback.textContent=e.message||"Rekening pembayaran gagal dimuat."}}
 async function save(r,patch,message){try{await updateDoc(doc(db,"bookingRequests",r.id),{...patch,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});$("feedback").textContent=message;await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh)}catch(e){$("feedback").textContent="Gagal menyimpan: "+e.message}}
-function sendStatus(r){const booked=r.bookingStatus==="booked";if(!booked&&r.bookingStatus!=="waitlisted"){ $("feedback").textContent="Tetapkan booked atau waitlisted dahulu.";return}const msg=booked?`Halo ${r.applicant.name}, pembayaran booking fee Kostory telah kami verifikasi. Kamar Anda sudah kami tetapkan.\n\nID Booking: ${r.id}\nCabang: ${r.stay.branchName}\nNomor kamar: ${r.roomAssignment?.roomNumber||"-"}\nHarga kamar: ${money(r.stay.roomPrice)}\nPelunasan kamar wajib dilakukan sebelum check-in.\nRencana check-in: ${r.stay.checkIn}\n\nTerima kasih.`:`Halo ${r.applicant.name}, pembayaran booking fee Kostory telah kami verifikasi. Saat ini Anda masuk daftar tunggu dan belum mendapatkan nomor kamar. Kami akan menginformasikan kembali apabila kamar tersedia.\n\nID Booking: ${r.id}\nCabang: ${r.stay.branchName}\nTipe kamar: ${r.stay.roomTypeName}\nRencana check-in: ${r.stay.checkIn}\n\nTerima kasih.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
+function sendStatus(r){const booked=r.bookingStatus==="booked";if(!booked&&r.bookingStatus!=="waitlisted"){$("feedback").textContent="Tetapkan booked atau waitlisted dahulu.";return}const msg=booked?`Halo ${r.applicant.name}, pembayaran booking fee Kostory telah kami verifikasi. Kamar Anda sudah kami tetapkan.
+
+ID Booking: ${r.id}
+Cabang: ${r.stay.branchName}
+Tipe kamar: ${r.stay.roomTypeName}
+Nomor kamar: ${r.roomAssignment?.roomNumber||"-"}
+Harga kamar: ${money(r.stay.roomPrice)}
+Pelunasan kamar wajib dilakukan sebelum check-in.
+Rencana check-in: ${r.stay.checkIn}
+
+Terima kasih.`:`Halo ${r.applicant.name}, pembayaran booking fee Kostory telah kami verifikasi. Saat ini Anda masuk daftar tunggu dan belum mendapatkan nomor kamar.
+
+ID Booking: ${r.id}
+Cabang: ${r.stay.branchName}
+Tipe kamar: ${r.stay.roomTypeName}
+Rencana check-in: ${r.stay.checkIn}
+
+Terima kasih.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
 onAuthStateChanged(auth,async user=>{if(!user){$("user-label").textContent="Login diperlukan";$("list").textContent="Silakan login melalui halaman login Kostory, lalu buka kembali halaman ini.";return}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().status!=="active")throw new Error("Akun tidak aktif.");profile=snap.data();if(!["owner","admin_pusat","pengurus_cabang"].includes(profile.role))throw new Error("Akses ditolak.");$("user-label").textContent=profile.fullName||user.email;await load()}catch(e){$("list").textContent=e.message}});$("reload").onclick=load;$("status").onchange=render;
