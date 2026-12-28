@@ -28,36 +28,58 @@ function render(){
 function minimumLeadDays(duration){
  return ({daily:2,weekly:3,monthly:14,yearly:14})[duration]??null;
 }
+function durationLabel(duration){
+ return ({daily:"Daily · Harian",weekly:"Weekly · Mingguan",monthly:"Monthly · Bulanan",yearly:"Yearly · Tahunan"})[duration]||duration||"-";
+}
+function formatDateLong(value){
+ const d=dateAt(value);return d?d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}):(value||"-");
+}
 function bookedLeadTimeMessage(r){
  const days=minimumLeadDays(r.stay?.duration);
  if(days===null)return "Durasi booking tidak dikenali.";
- const checkIn=new Date(`${r.stay?.checkIn||""}T00:00:00`);
- if(Number.isNaN(checkIn.getTime()))return "Tanggal check-in tidak valid.";
+ const checkIn=dateAt(r.stay?.checkIn);
+ if(!checkIn)return "Tanggal check-in tidak valid.";
  const today=new Date();today.setHours(0,0,0,0);
- const earliest=new Date(today);earliest.setDate(earliest.getDate()+days);
- const ok=checkIn>=earliest;
+ const latest=new Date(today);latest.setDate(latest.getDate()+days);
  const fmt=d=>d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"});
- return ok?`Memenuhi syarat Booked (minimal H-${days}).`:`Belum memenuhi syarat Booked. Durasi ${r.stay.duration}: minimal H-${days}; tanggal paling cepat ${fmt(earliest)}. Pengajuan tetap bisa diproses sebagai Waitlisted.`;
+ if(checkIn<today)return "Tanggal rencana check-in sudah lewat. Tidak dapat ditetapkan Booked.";
+ if(checkIn<=latest)return `Memenuhi syarat Booked. Durasi ${durationLabel(r.stay.duration)}: check-in dapat dilakukan hari ini sampai maksimal H-${days} ke depan (${fmt(latest)}).`;
+ return `Belum memenuhi syarat Booked. Durasi ${durationLabel(r.stay.duration)}: batas maksimal check-in ${days} hari ke depan, yaitu ${fmt(latest)}. Pengajuan tetap bisa diproses sebagai Waiting List.`;
 }
 function canSetBooked(r){
  const days=minimumLeadDays(r.stay?.duration);
  if(days===null)return false;
- const checkIn=new Date(`${r.stay?.checkIn||""}T00:00:00`);
- if(Number.isNaN(checkIn.getTime()))return false;
+ const checkIn=dateAt(r.stay?.checkIn);
+ if(!checkIn)return false;
  const today=new Date();today.setHours(0,0,0,0);
- const earliest=new Date(today);earliest.setDate(earliest.getDate()+days);
- return checkIn>=earliest;
+ const latest=new Date(today);latest.setDate(latest.getDate()+days);
+ return checkIn>=today&&checkIn<=latest;
+}
+function safe(value){return String(value??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function detailProfileMarkup(r){
+ const a=r.applicant||{},f=r.familyContact||{},st=r.stay||{};
+ const rows=[
+  ["Nama lengkap",a.name],["Nomor WhatsApp",a.phone],["Jenis kelamin",a.gender],["Tanggal lahir",formatDateLong(a.birthDate)],
+  ["Status pernikahan",a.maritalStatus],["Alamat sesuai KTP",a.address],["Pekerjaan",a.occupation],["Perusahaan / Instansi / Sekolah",a.company],
+  ["Kendaraan",a.vehicle],["Merokok",a.smoking],["Penyakit kritis",a.criticalIllness],...(a.illnessDetail?[["Keterangan penyakit",a.illnessDetail]]:[]),
+  ["Tinggal bersama partner",st.hasPartner],...(st.partner?[["Nama partner",st.partner.name],["Hubungan partner",st.partner.relation],["WhatsApp partner",st.partner.phone]]:[]),
+  ["Membawa perlengkapan sendiri",st.bringsEquipment],...(st.equipmentDetail?[["Detail perlengkapan",st.equipmentDetail]]:[]),
+  ["Nama keluarga darurat",f.name],["Hubungan keluarga",f.relation],["WhatsApp keluarga",f.phone],["Alamat keluarga",f.address]
+ ];
+ return `<section id="profile-panel" class="change-box profile-panel" hidden><div class="profile-head"><h3>Detail Profil Pemohon</h3><button type="button" id="profile-close" class="profile-close">Tutup detail</button></div><div class="profile-grid">${rows.map(([k,v])=>`<div class="profile-field"><small>${safe(k)}</small><div>${safe(v||"-")}</div></div>`).join("")}</div></section>`;
 }
 function openDetail(r){
  if(!r)return;activeRecord=r;
  const content=$("detail-content");
- content.innerHTML=`<h2>${r.applicant?.name||"-"}</h2><p class="muted">${r.id} · ${r.stay?.branchName||""}</p><p>WhatsApp: ${r.applicant?.phone||"-"}<br>Tipe kamar: <b>${r.stay?.roomTypeName||"-"}</b><br>Rencana check-in: ${r.stay?.checkIn||"-"}<br>Syarat penetapan Booked: ${bookedLeadTimeMessage(r)}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Status pembayaran: <b>${r.payment?.status||"unverified"}</b><br>Status booking: <b>${r.bookingStatus}</b></p>
+ content.innerHTML=`<div class="detail-title-row"><div><h2>${safe(r.applicant?.name||"-")}</h2><p class="muted">${safe(r.id)} · ${safe(r.stay?.branchName||"")}</p></div><button type="button" id="profile-toggle" class="profile-toggle">Detail Profil</button></div><p>WhatsApp: ${safe(r.applicant?.phone||"-")}<br>Tipe kamar: <b>${safe(r.stay?.roomTypeName||"-")}</b><br>Rencana check-in: ${formatDateLong(r.stay?.checkIn)}<br>Durasi: <b>${durationLabel(r.stay?.duration)}</b><br>Syarat penetapan Booked: ${bookedLeadTimeMessage(r)}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Status pembayaran: <b>${safe(r.payment?.status||"unverified")}</b><br>Status booking: <b>${safe(r.bookingStatus||"-")}</b></p>${detailProfileMarkup(r)}
  <div class="field"><label>Nomor kamar (isi untuk status booked)</label><select id="room"><option value="">Pilih kamar tersedia</option></select></div>
- <div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Pembayaran</button><button id="book" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button></div>
+ <div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Pembayaran</button><button id="book" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button></div>
  <hr><section class="change-box"><h3>Check-in Penghuni</h3><p class="muted">Tanggal aktual check-in dapat berbeda dari tanggal rencana booking. Waiting list dapat langsung check-in tanpa melalui status Booked.</p><div class="field"><label for="actual-checkin">Tanggal aktual check-in</label><input id="actual-checkin" type="date" value="${new Date().toLocaleDateString("en-CA")}"></div><div class="field"><label for="checkin-room">Nomor kamar tersedia</label><select id="checkin-room"><option value="">Pilih tanggal untuk memuat kamar</option></select></div><div class="actions"><button id="checkin" ${r.payment?.status!=="verified"||!["booked","waitlisted"].includes(r.bookingStatus)?"disabled":""}>Proses Check-in</button></div><p id="checkin-feedback" class="muted"></p></section>
  <hr><section class="change-box"><h3>Ubah Tipe Kamar</h3><p class="muted">Gunakan jika tipe kamar awal tidak tersedia atau calon penghuni meminta alternatif.</p><div class="field"><label>Tipe kamar pengganti</label><select id="change-type"><option value="">Memuat tipe kamar...</option></select></div><div class="field"><label>Harga sesuai durasi booking</label><p id="change-price" class="muted">Pilih tipe kamar.</p></div><div class="field"><label>Nomor kamar tersedia</label><select id="change-room"><option value="">Pilih tipe kamar terlebih dahulu</option></select></div><div class="actions"><button id="change-wa">Kirim penawaran via WhatsApp</button><button id="change-save" disabled>Simpan setelah disetujui</button></div><p id="change-feedback" class="muted">Perubahan belum disimpan. Minta persetujuan calon penghuni terlebih dahulu.</p></section>
  <p id="feedback" class="muted"></p>`;
  $("detail").showModal();loadRooms(r);loadChangeTypes(r);
+ $("profile-toggle").onclick=()=>{$("profile-panel").hidden=!$("profile-panel").hidden;$("profile-toggle").textContent=$("profile-panel").hidden?"Detail Profil":"Tutup Detail Profil";};
+ $("profile-close").onclick=()=>{$("profile-panel").hidden=true;$("profile-toggle").textContent="Detail Profil";};
  $("actual-checkin").onchange=()=>loadCheckinRooms(r);loadCheckinRooms(r);$("checkin").onclick=()=>processCheckin(r);
  $("payment-wa").onclick=()=>sendPaymentInstructions(r);
  $("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};

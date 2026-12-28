@@ -160,3 +160,17 @@ dialog::backdrop{backdrop-filter:blur(2px)}
  .manage-btn{width:100% !important;margin-top:4px !important}
  .panel-heading{align-items:flex-start !important}
 }
+
+/* BUILD 01 enhancement: booking duration and applicant profile detail */
+.detail-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-right:54px}
+.detail-title-row h2{margin:0 0 5px}
+.profile-toggle{flex:0 0 auto;background:#e8f0ea;color:#214936;border:1px solid #d5e2d8;border-radius:9px;padding:10px 13px;font-weight:700}
+.profile-panel{margin:14px 0 18px;padding:16px;background:#fbfcfb}
+.profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.profile-head h3{margin:0}
+.profile-close{background:#e8eee9;color:#294638;padding:8px 11px}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-field{min-width:0;padding:10px 11px;background:white;border:1px solid #e1e8e2;border-radius:8px;overflow-wrap:anywhere}
+.profile-field small{display:block;color:#718078;font-size:11px;margin-bottom:5px}
+.profile-field div{font-size:13px;line-height:1.45;color:#26382e;white-space:pre-wrap}
+@media(max-width:560px){.detail-title-row{padding-right:48px;flex-direction:column}.profile-toggle{width:100%}.profile-grid{grid-template-columns:1fr}.profile-head{align-items:flex-start;flex-direction:column}.profile-close{width:100%}}
