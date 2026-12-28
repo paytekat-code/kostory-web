@@ -176,3 +176,9 @@ dialog::backdrop{backdrop-filter:blur(2px)}
 @media(max-width:560px){.detail-title-row{padding-right:48px;flex-direction:column}.profile-toggle{width:100%}.profile-grid{grid-template-columns:1fr}.profile-head{align-items:flex-start;flex-direction:column}.profile-close{width:100%}}
 
 .status-checked-in{background:#e6f2ef;color:#176653}
+
+/* Check-in BUILD 02 */
+.checkin-actions{display:flex;align-items:stretch;gap:10px;flex-wrap:nowrap}
+.checkin-actions button{flex:1;min-width:0}
+#checkin-price,#checkin-meter{width:100%}
+@media(max-width:520px){.checkin-actions{flex-direction:column}.checkin-actions button{width:100%}}
