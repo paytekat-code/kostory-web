@@ -80,11 +80,35 @@ async function processCheckin(r){
  const [roomId,roomNumber]=selected.split("|"),bookingRef=doc(db,"bookingRequests",r.id),roomRef=doc(db,"rooms",roomId),lockRef=doc(db,"roomAssignmentLocks",roomId),occupancyRef=doc(collection(db,"occupancies"));
  const branchBookings=query(collection(db,"bookingRequests"),where("stay.branchId","==",r.stay.branchId)),branchOccupancies=query(collection(db,"occupancies"),where("branchId","==",r.stay.branchId));const start=dateAt(actualDate),end=addDuration(actualDate,r.stay.duration);if(!start||!end){$("checkin-feedback").textContent="Tanggal atau durasi booking tidak valid.";return}
  $("checkin").disabled=true;$("checkin-feedback").textContent="Memeriksa ketersediaan dan menyimpan check-in...";
- try{const [bookingList,occupancyList]=await Promise.all([getDocs(branchBookings),getDocs(branchOccupancies)]);await runTransaction(db,async tx=>{const [lockSnap,roomSnap,bookingSnap]=await Promise.all([tx.get(lockRef),tx.get(roomRef),tx.get(bookingRef)]);if(!bookingSnap.exists()||!roomSnap.exists())throw new Error("Data booking atau kamar tidak ditemukan.");const latest=bookingSnap.data(),room=roomSnap.data();if(!["booked","waitlisted"].includes(latest.bookingStatus))throw new Error("Status booking sudah berubah. Muat ulang data.");if(latest.payment?.status!=="verified")throw new Error("Booking fee belum diverifikasi.");if(room.status!=="active"||room.branchId!==latest.stay.branchId||room.roomTypeId!==latest.stay.roomTypeId)throw new Error("Kamar tidak aktif atau tidak sesuai cabang/tipe kamar.");
- const conflictBooking=bookingList.docs.some(d=>{const b={id:d.id,...d.data()};return b.id!==r.id&&b.bookingStatus==="booked"&&b.roomAssignment?.roomId===roomId&&blocksRoom(b,start,end,r.id)});if(conflictBooking)throw new Error("Kamar sudah dipesan pada periode check-in ini.");const conflictOccupancy=occupancyList.docs.some(d=>{const o=d.data(),od=dateAt(o.actualCheckIn||o.checkIn);return o.status==="active"&&o.roomId===roomId&&od&&od<end});if(conflictOccupancy)throw new Error("Kamar masih memiliki penghuni aktif. Pilih kamar lain.");
- const lock=lockSnap.exists()?lockSnap.data():{};tx.set(lockRef,{branchId:latest.stay.branchId,roomId,version:Number(lock.version||0)+1,lastBookingId:r.id,updatedAt:new Date(),updatedBy:auth.currentUser.uid});tx.set(occupancyRef,{bookingId:r.id,tenantId:latest.tenantId||null,branchId:latest.stay.branchId,branchName:latest.stay.branchName||"",roomId,roomNumber,roomTypeId:latest.stay.roomTypeId,roomTypeName:latest.stay.roomTypeName||"",tenantName:latest.applicant?.name||"",tenantPhone:latest.applicant?.phone||"",duration:latest.stay.duration,roomPrice:Number(latest.stay.roomPrice||0),ratesSnapshot:latest.stay.ratesSnapshot||{},plannedCheckIn:latest.stay.checkIn||null,actualCheckIn:actualDate,checkOutDate:null,status:"active",initialBookingStatus:latest.bookingStatus,createdAt:new Date(),createdBy:auth.currentUser.uid,updatedAt:new Date(),updatedBy:auth.currentUser.uid});tx.update(bookingRef,{bookingStatus:"checked_in",initialBookingStatus:latest.initialBookingStatus||latest.bookingStatus,occupancyId:occupancyRef.id,checkIn:{actualDate,roomId,roomNumber,checkedInAt:new Date(),checkedInBy:auth.currentUser.uid},roomAssignment:{roomId,roomNumber,assignedAt:new Date(),assignedBy:auth.currentUser.uid},updatedAt:new Date(),updatedBy:auth.currentUser.uid});});
+ let failureStage="memuat data konflik";
+ try{
+   if(!db||!auth?.currentUser) throw new Error("Sesi Firebase tidak aktif. Silakan login ulang.");
+   if(!roomId||!bookingRef||!roomRef||!lockRef||!occupancyRef) throw new Error("Referensi dokumen check-in tidak lengkap.");
+   const [bookingList,occupancyList]=await Promise.all([getDocs(branchBookings),getDocs(branchOccupancies)]);
+   failureStage="membaca dokumen transaksi";
+   await runTransaction(db,async tx=>{
+     // Baca dokumen satu per satu agar sumber kegagalan dapat diidentifikasi dengan jelas.
+     const lockSnap=await tx.get(lockRef);
+     const roomSnap=await tx.get(roomRef);
+     const bookingSnap=await tx.get(bookingRef);
+     if(!bookingSnap.exists()||!roomSnap.exists())throw new Error("Data booking atau kamar tidak ditemukan.");
+     const latest=bookingSnap.data(),room=roomSnap.data();
+     if(!["booked","waitlisted"].includes(latest.bookingStatus))throw new Error("Status booking sudah berubah. Muat ulang data.");
+     if(latest.payment?.status!=="verified")throw new Error("Booking fee belum diverifikasi.");
+     if(room.status!=="active"||room.branchId!==latest.stay.branchId||room.roomTypeId!==latest.stay.roomTypeId)throw new Error("Kamar tidak aktif atau tidak sesuai cabang/tipe kamar.");
+     failureStage="memeriksa benturan kamar";
+     const conflictBooking=bookingList.docs.some(d=>{const b={id:d.id,...d.data()};return b.id!==r.id&&b.bookingStatus==="booked"&&b.roomAssignment?.roomId===roomId&&blocksRoom(b,start,end,r.id)});
+     if(conflictBooking)throw new Error("Kamar sudah dipesan pada periode check-in ini.");
+     const conflictOccupancy=occupancyList.docs.some(d=>{const o=d.data(),od=dateAt(o.actualCheckIn||o.checkIn);return o.status==="active"&&o.roomId===roomId&&od&&od<end});
+     if(conflictOccupancy)throw new Error("Kamar masih memiliki penghuni aktif. Pilih kamar lain.");
+     failureStage="menyimpan occupancy dan status booking";
+     const lock=lockSnap.exists()?lockSnap.data():{};
+     tx.set(lockRef,{branchId:latest.stay.branchId,roomId,version:Number(lock.version||0)+1,lastBookingId:r.id,updatedAt:new Date(),updatedBy:auth.currentUser.uid});
+     tx.set(occupancyRef,{bookingId:r.id,tenantId:latest.tenantId||null,branchId:latest.stay.branchId,branchName:latest.stay.branchName||"",roomId,roomNumber,roomTypeId:latest.stay.roomTypeId,roomTypeName:latest.stay.roomTypeName||"",tenantName:latest.applicant?.name||"",tenantPhone:latest.applicant?.phone||"",duration:latest.stay.duration,roomPrice:Number(latest.stay.roomPrice||0),ratesSnapshot:latest.stay.ratesSnapshot||{},plannedCheckIn:latest.stay.checkIn||null,actualCheckIn:actualDate,checkOutDate:null,status:"active",initialBookingStatus:latest.bookingStatus,createdAt:new Date(),createdBy:auth.currentUser.uid,updatedAt:new Date(),updatedBy:auth.currentUser.uid});
+     tx.update(bookingRef,{bookingStatus:"checked_in",initialBookingStatus:latest.initialBookingStatus||latest.bookingStatus,occupancyId:occupancyRef.id,checkIn:{actualDate,roomId,roomNumber,checkedInAt:new Date(),checkedInBy:auth.currentUser.uid},roomAssignment:{roomId,roomNumber,assignedAt:new Date(),assignedBy:auth.currentUser.uid},updatedAt:new Date(),updatedBy:auth.currentUser.uid});
+   });
  $("checkin-feedback").textContent="Check-in berhasil. Data penghuni aktif tersimpan di collection occupancies.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
- }catch(e){$("checkin-feedback").textContent="Check-in gagal: "+e.message;$("checkin").disabled=false}
+ }catch(e){console.error("Kostory Check-in error",{stage:failureStage,error:e,stack:e?.stack,roomId,roomNumber,bookingId:r?.id});$("checkin-feedback").textContent="Check-in gagal pada tahap "+failureStage+": "+(e?.message||String(e));$("checkin").disabled=false}
 }
 function dateAt(s){const d=new Date(`${s||""}T00:00:00`);return Number.isNaN(d.getTime())?null:d}
 function addDuration(s,duration){const d=dateAt(s);if(!d)return null;if(duration==="daily")d.setDate(d.getDate()+1);else if(duration==="weekly")d.setDate(d.getDate()+7);else if(duration==="monthly")d.setMonth(d.getMonth()+1);else if(duration==="yearly")d.setFullYear(d.getFullYear()+1);else return null;return d}
