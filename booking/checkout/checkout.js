@@ -1,8 +1,8 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { auth, db } from "../../firebase/firebase-config.js";
 const $=id=>document.getElementById(id);
-let profile=null,occupancies=[],selected=null,lastResult=null,roomHistory=[];
+let profile=null,occupancies=[],selected=null,lastResult=null;
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
 const dateToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -29,38 +29,6 @@ function render(){
  $("list").innerHTML=rows.length?rows.map(o=>`<article class="person"><div><strong>${esc(o.tenantName||"Nama belum tersedia")} · Kamar ${esc(o.roomNumber||"-")}</strong><small>${esc(o.branchName||o.branchId||"-")} · ${esc(o.roomTypeName||"-")} · Check-in ${esc(o.actualCheckIn||"-")}</small><small>ID Booking: ${esc(o.bookingId||"-")} · Token awal: ${Number(o.initialMeterKwh||0)} kWh</small></div><button data-checkout="${esc(o.id)}">Proses Check-out</button></article>`).join(""):'<div class="empty">Tidak ada penghuni aktif pada filter ini.</div>';
  document.querySelectorAll("[data-checkout]").forEach(b=>b.onclick=()=>openCheckout(occupancies.find(o=>o.id===b.dataset.checkout)));
 }
-
-async function loadRoomHistory(o){
- roomHistory=[];
- if(!o)return [];
- const seen=new Map();
- const add=(id,d)=>{if(id)seen.set(id,{id,...d})};
- // Transfer records are queried by both source and destination branch.
- // This also supports a Pengurus who is assigned only to the current branch.
- if(o.branchId){
-  const [fromSnap,toSnap]=await Promise.all([
-   getDocs(query(collection(db,"roomTransfers"),where("fromBranchId","==",o.branchId))),
-   getDocs(query(collection(db,"roomTransfers"),where("toBranchId","==",o.branchId)))
-  ]);
-  fromSnap.docs.forEach(d=>add(d.id,d.data()));
-  toSnap.docs.forEach(d=>add(d.id,d.data()));
- }
- roomHistory=[...seen.values()].filter(t=>
-  (o.bookingId&&t.bookingId===o.bookingId)||
-  t.toOccupancyId===o.id||t.fromOccupancyId===o.id||
-  (o.transferId&&t.transferId===o.transferId)
- ).sort((a,b)=>String(a.transferDate||"").localeCompare(String(b.transferDate||"")));
- // Fallback snapshot for legacy transfers if a history record is not readable.
- if(!roomHistory.length&&o.transferSnapshot)roomHistory=[{...o.transferSnapshot,id:o.transferId||"snapshot"}];
- return roomHistory;
-}
-function renderRoomHistory(){
- const el=$("room-history");
- if(!el)return;
- if(!roomHistory.length){el.innerHTML='<div class="history-empty">Belum ada riwayat pindah kamar. Ini merupakan kamar pertama pada masa hunian ini.</div>';return}
- el.innerHTML='<ol class="room-history">'+roomHistory.map(t=>`<li><b>${esc(t.fromBranchName||t.fromBranchId||"-")} · Kamar ${esc(t.fromRoomNumber||"-")} → ${esc(t.toBranchName||t.toBranchId||"-")} · Kamar ${esc(t.toRoomNumber||"-")}</b><small>Tanggal: ${esc(t.transferDate||"-")} · Token akhir lama: ${Number(t.oldFinalMeterKwh||0)} kWh · Token awal baru: ${Number(t.newInitialMeterKwh||0)} kWh</small>${t.notes?`<small>Catatan: ${esc(t.notes)}</small>`:""}</li>`).join("")+'</ol>';
-}
-
 function calc(){
  const initial=Number($("initial-meter").value||0),final=Number($("final-meter").value||0),rate=Number($("electricity-rate").value||0),deposit=Number($("deposit-amount").value||0),damage=Number($("damage-deduction").value||0),other=Number($("other-deduction").value||0);
  const token=Math.max(0,initial-final)*rate,total=token+damage+other,refund=Math.max(0,deposit-total),balance=Math.max(0,total-deposit);
@@ -76,8 +44,7 @@ function openCheckout(o){
  ["wall","floor","door","furniture","electrical","bathroom","facilities"].forEach(k=> $("ck-"+k).checked=false);
  $("condition-notes").value="";$("damage-deduction").value=0;$("other-deduction").value=0;$("other-note").value="";
  $("deposit-amount").value=Number(o.paymentSnapshot?.bookingFee||300000);$("refund-recipient").value=o.tenantName||"Penghuni";
- $("form-feedback").textContent="";$("form-feedback").className="feedback";roomHistory=[];renderRoomHistory();$("checkout-dialog").showModal();calc();
- loadRoomHistory(o).then(renderRoomHistory).catch(e=>{console.warn("Riwayat transfer tidak dapat dimuat",e);$("room-history").textContent="Riwayat transfer tidak dapat dimuat: "+e.message});
+ $("form-feedback").textContent="";$("form-feedback").className="feedback";$("checkout-dialog").showModal();calc();
 }
 function readChecklist(){return {wall:$("ck-wall").checked,floor:$("ck-floor").checked,doorAndKeys:$("ck-door").checked,furniture:$("ck-furniture").checked,electrical:$("ck-electrical").checked,bathroom:$("ck-bathroom").checked,otherFacilities:$("ck-facilities").checked}}
 function validate(v){
@@ -96,7 +63,7 @@ async function completeCheckout(ev){
  if(!confirm(`Selesaikan Check-out ${selected.tenantName||""} dari kamar ${selected.roomNumber||""}?\nEstimasi refund: ${money(c.refund)}\nTotal potongan: ${money(c.total)}`))return;
  $("complete").disabled=true;$("form-feedback").textContent="Menyimpan proses Check-out...";
  try{
-  const checkoutData={actualDate:v.checkoutDate,roomHistorySnapshot:roomHistory.map(t=>({transferId:t.id||t.transferId||"",fromBranchId:t.fromBranchId||"",fromBranchName:t.fromBranchName||"",fromRoomNumber:t.fromRoomNumber||"",toBranchId:t.toBranchId||"",toBranchName:t.toBranchName||"",toRoomNumber:t.toRoomNumber||"",transferDate:t.transferDate||"",oldFinalMeterKwh:Number(t.oldFinalMeterKwh||0),newInitialMeterKwh:Number(t.newInitialMeterKwh||0)})),finalMeterKwh:v.finalMeter,initialMeterKwh:c.initial,electricityRatePerKwh:v.rate,tokenDeduction:c.token,damageDeduction:c.damage,otherDeduction:c.other,otherDeductionNote:v.otherNote,conditionChecklist:v.checklist,conditionNotes:v.notes,depositAmount:c.deposit,totalDeductions:c.total,refundAmount:c.refund,remainingAmountDue:c.balance,refundRecipient:selected.tenantName||"",refundRecipientPhone:selected.tenantPhone||"",status:"completed",processedAt:serverTimestamp(),processedBy:auth.currentUser.uid};
+  const checkoutData={actualDate:v.checkoutDate,finalMeterKwh:v.finalMeter,initialMeterKwh:c.initial,electricityRatePerKwh:v.rate,tokenDeduction:c.token,damageDeduction:c.damage,otherDeduction:c.other,otherDeductionNote:v.otherNote,conditionChecklist:v.checklist,conditionNotes:v.notes,depositAmount:c.deposit,totalDeductions:c.total,refundAmount:c.refund,remainingAmountDue:c.balance,refundRecipient:selected.tenantName||"",refundRecipientPhone:selected.tenantPhone||"",status:"completed",processedAt:serverTimestamp(),processedBy:auth.currentUser.uid};
   await runTransaction(db,async tx=>{
    const occSnap=await tx.get(occRef);if(!occSnap.exists())throw new Error("Data occupancy tidak ditemukan.");
    const latest=occSnap.data();if(latest.status!=="active")throw new Error("Occupancy sudah tidak aktif atau telah di-check-out.");
