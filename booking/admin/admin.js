@@ -39,7 +39,7 @@ ${bankName}
 ${accountNumber}
 a.n. ${accountHolder}
 
-Setelah transfer, mohon konfirmasi melalui WhatsApp ini. Tidak perlu mengunggah bukti transfer.`;
+Setelah transfer, kirim bukti transfer disini.\n\nMore info :\n08131566168`;
     feedback.textContent="";
     window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank");
   }catch(error){
