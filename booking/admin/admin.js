@@ -5,7 +5,26 @@ const $=id=>document.getElementById(id);let profile=null,records=[],activeRecord
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
 const phone=p=>String(p||"").replace(/\D/g,"").replace(/^0/,"62");
 async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
-function render(){const f=$("status").value;const rows=records.filter(r=>f==="all"||r.bookingStatus===f);$("list").innerHTML=rows.length?rows.map(r=>`<article class="item"><div><b>${r.applicant?.name||"-"}</b> <span class="tag">${r.bookingStatus||"-"}</span><br><small>${r.id} · ${r.stay?.branchName||r.stay?.branchId||""} · ${r.stay?.checkIn||""}</small><p>${r.stay?.roomTypeName||""} · ${money(r.stay?.roomPrice)} / ${r.stay?.duration||""}</p><small>Booking fee: ${r.payment?.status==="verified"?"Terverifikasi":"Belum diverifikasi"}</small></div><button data-id="${r.id}">Kelola</button></article>`).join(""):"Tidak ada data booking.";document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openDetail(records.find(r=>r.id===b.dataset.id))))}
+function render(){
+ const status=$("status").value,branch=$("branch").value,term=String($("search").value||"").trim().toLowerCase();
+ const total=records.length,pending=records.filter(r=>r.bookingStatus==="pending_payment").length,booked=records.filter(r=>r.bookingStatus==="booked").length,waitlisted=records.filter(r=>r.bookingStatus==="waitlisted").length;
+ $("count-total").textContent=total;$("count-pending").textContent=pending;$("count-booked").textContent=booked;$("count-waitlisted").textContent=waitlisted;
+ const branches=[...new Map(records.map(r=>[r.stay?.branchId,{id:r.stay?.branchId,name:r.stay?.branchName||r.stay?.branchId}]).filter(x=>x[0])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+ const branchSelect=$("branch"),old=branchSelect.value||"all";
+ branchSelect.innerHTML='<option value="all">Semua cabang</option>'+branches.map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
+ branchSelect.value=branches.some(b=>b.id===old)?old:"all";
+ const rows=records.filter(r=>{
+   const text=[r.id,r.applicant?.name,r.applicant?.phone,r.stay?.branchName,r.stay?.roomTypeName].join(" ").toLowerCase();
+   return (status==="all"||r.bookingStatus===status)&&(branchSelect.value==="all"||r.stay?.branchId===branchSelect.value)&&(!term||text.includes(term));
+ });
+ $("result-count").textContent=`${rows.length} pengajuan`;
+ $("list").innerHTML=rows.length?rows.map(r=>{
+   const st=r.bookingStatus==="booked"?"Booked":r.bookingStatus==="waitlisted"?"Waiting list":"Menunggu pembayaran";
+   const cls=r.bookingStatus==="booked"?"status-booked":r.bookingStatus==="waitlisted"?"status-waitlisted":"status-pending";
+   return `<article class="item"><div class="item-main"><div class="item-top"><b>${r.applicant?.name||"-"}</b><span class="tag ${cls}">${st}</span></div><small class="booking-meta">${r.id} · ${r.stay?.branchName||r.stay?.branchId||""} · Check-in ${r.stay?.checkIn||"-"}</small><p class="room-line">${r.stay?.roomTypeName||"-"} <span>·</span> ${money(r.stay?.roomPrice)} / ${r.stay?.duration||""}</p><small class="payment-state">Booking fee: ${r.payment?.status==="verified"?"Terverifikasi":"Belum diverifikasi"}</small></div><button class="manage-btn" data-id="${r.id}">Kelola</button></article>`;
+ }).join(""):"<div class='empty-state'>Tidak ada pengajuan yang sesuai dengan pencarian atau filter.</div>";
+ document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openDetail(records.find(r=>r.id===b.dataset.id))));
+}
 function openDetail(r){
  if(!r)return;activeRecord=r;
  const content=$("detail-content");
@@ -148,4 +167,4 @@ Tipe kamar: ${r.stay.roomTypeName}
 Rencana check-in: ${r.stay.checkIn}
 
 Terima kasih.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
-onAuthStateChanged(auth,async user=>{if(!user){$("user-label").textContent="Login diperlukan";$("list").textContent="Silakan login melalui halaman login Kostory, lalu buka kembali halaman ini.";return}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().status!=="active")throw new Error("Akun tidak aktif.");profile=snap.data();if(!["owner","admin_pusat","pengurus_cabang"].includes(profile.role))throw new Error("Akses ditolak.");$("user-label").textContent=profile.fullName||user.email;await load()}catch(e){$("list").textContent=e.message}});$("reload").onclick=load;$("status").onchange=render;
+onAuthStateChanged(auth,async user=>{if(!user){$("user-label").textContent="Login diperlukan";$("list").textContent="Silakan login melalui halaman login Kostory, lalu buka kembali halaman ini.";return}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().status!=="active")throw new Error("Akun tidak aktif.");profile=snap.data();if(!["owner","admin_pusat","pengurus_cabang"].includes(profile.role))throw new Error("Akses ditolak.");$("user-label").textContent=profile.fullName||user.email;await load()}catch(e){$("list").textContent=e.message}});$("reload").onclick=load;$("status").onchange=render;$("branch").onchange=render;$("search").oninput=render;

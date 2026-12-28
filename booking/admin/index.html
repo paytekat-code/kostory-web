@@ -1,1 +1,41 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking Admin | Kostory</title><link rel="stylesheet" href="admin.css"></head><body><header><b>KOSTORY · BOOKING</b><span id="user-label">Memeriksa sesi...</span></header><main><h1>Manajemen Booking</h1><p>Verifikasi pembayaran booking fee, lalu tetapkan kamar atau masukkan daftar tunggu.</p><div class="filters"><select id="status"><option value="all">Semua status</option><option value="pending_payment">Menunggu pembayaran</option><option value="booked">Booked</option><option value="waitlisted">Waitlisted</option></select><button id="reload">Muat ulang</button></div><div id="list" class="list">Memuat data...</div></main><dialog id="detail"><form method="dialog"><button class="x">Tutup</button></form><div id="detail-content"></div></dialog><script type="module" src="admin.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booking Admin | Kostory</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header><b>KOSTORY · BOOKING</b><span id="user-label">Memeriksa sesi...</span></header>
+<main>
+  <div class="page-heading">
+    <div><div class="eyebrow">KOSTORY PMS · RESERVASI</div><h1>Manajemen Booking</h1>
+    <p>Kelola pengajuan, verifikasi pembayaran, dan penempatan kamar.</p></div>
+    <button id="reload" class="reload-btn">↻ Muat ulang</button>
+  </div>
+  <section class="summary-grid" aria-label="Ringkasan booking">
+    <article class="summary-card"><span>Total pengajuan</span><strong id="count-total">0</strong><small>Semua pengajuan</small></article>
+    <article class="summary-card"><span>Menunggu pembayaran</span><strong id="count-pending">0</strong><small>Perlu verifikasi</small></article>
+    <article class="summary-card"><span>Booked</span><strong id="count-booked">0</strong><small>Kamar ditetapkan</small></article>
+    <article class="summary-card"><span>Waiting list</span><strong id="count-waitlisted">0</strong><small>Belum mendapat kamar</small></article>
+  </section>
+  <section class="booking-panel">
+    <div class="panel-heading"><div><h2>Daftar pengajuan</h2><p>Cari dan saring pengajuan booking.</p></div><span id="result-count" class="result-count">0 pengajuan</span></div>
+    <div class="filters">
+      <label class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Cari nama, ID booking, atau WhatsApp..."></label>
+      <select id="branch"><option value="all">Semua cabang</option></select>
+      <select id="status">
+        <option value="all">Semua status</option>
+        <option value="pending_payment">Menunggu pembayaran</option>
+        <option value="booked">Booked</option>
+        <option value="waitlisted">Waiting list</option>
+      </select>
+    </div>
+    <div id="list" class="list">Memuat data...</div>
+  </section>
+</main>
+<dialog id="detail"><form method="dialog"><button class="x">Tutup</button></form><div id="detail-content"></div></dialog>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
