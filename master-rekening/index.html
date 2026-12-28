@@ -1,1 +1,17 @@
-
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Master Rekening Cabang | Kostory PMS</title><link rel="stylesheet" href="./master-rekening.css"></head>
+<body>
+<header><a href="/dashboard/">KOSTORY PMS</a><div><span id="userLabel">Memeriksa sesi...</span><button id="logoutBtn">Keluar</button></div></header>
+<main><div class="heading"><div><small>MASTER DATA · KEUANGAN</small><h1>Rekening Pembayaran Cabang</h1><p>Kelola rekening tujuan pembayaran booking untuk setiap cabang Kostory.</p></div><a class="back" href="/dashboard/">Dashboard</a></div>
+<div id="notice" role="status"></div>
+<section class="panel"><div class="panel-head"><div><h2>Daftar rekening</h2><p>Setiap cabang hanya memiliki satu rekening aktif untuk instruksi pembayaran booking.</p></div><button id="addBtn" class="primary">+ Tambah rekening</button></div>
+<div class="table-wrap"><table><thead><tr><th>Cabang</th><th>Bank</th><th>Nomor rekening</th><th>Atas nama</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="accountRows"><tr><td colspan="6">Memuat data...</td></tr></tbody></table></div></section>
+<p class="foot">Rekening aktif akan dipublikasikan ke konfigurasi Booking. Informasi rekening tidak ditampilkan pada formulir calon penghuni; rekening dikirim oleh Admin melalui konfirmasi WhatsApp.</p></main>
+<dialog id="accountDialog"><form id="accountForm"><div class="dialog-head"><h2 id="dialogTitle">Tambah rekening</h2><button type="button" id="closeDialog" class="x">×</button></div>
+<input type="hidden" id="branchId"><label>Cabang<select id="branchSelect" required><option value="">Pilih cabang</option></select></label>
+<label>Nama bank<input id="bankName" required maxlength="60" placeholder="Contoh: BCA"></label>
+<label>Nomor rekening<input id="accountNumber" required maxlength="40" inputmode="numeric" placeholder="Nomor rekening"></label>
+<label>Atas nama<input id="accountHolder" required maxlength="100" placeholder="Nama pemilik rekening"></label>
+<label>Status<select id="status"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
+<div class="actions"><button type="button" id="cancelBtn">Batal</button><button class="primary" id="saveBtn" type="submit">Simpan rekening</button></div></form></dialog>
+<script type="module" src="./master-rekening.js"></script></body></html>
