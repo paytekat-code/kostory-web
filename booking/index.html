@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173f35"><title>Booking Online | Kostory</title><link rel="stylesheet" href="css/booking.css"></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173f35"><title>Booking Online | Kostory</title><link rel="stylesheet" href="css/booking.css"><style>.date-rule-note{margin:-8px 0 14px;color:#60766a;font-size:12px;line-height:1.5}</style></head>
 <body><header><a class="brand" href="/">KOSTORY</a><span>ONLINE BOOKING</span></header><main><section class="intro"><small>WHEN STORIES FIND A HOME</small><h1>Temukan tempat<br>pulang berikutnya.</h1><p>Lengkapi formulir untuk mengajukan booking kamar di Kostory.</p></section>
 <section class="panel"><div class="stephead"><div><small id="step-label">LANGKAH 01</small><h2 id="step-title">Identitas</h2></div><b id="step-count">1 / 4</b></div><div class="progress"><i id="progress"></i></div>
 <form id="booking-form">
 <section class="step active" data-step="1">
-<label>Rencana tanggal check-in *<input name="checkIn" type="date" required></label>
+<label>Rencana tanggal check-in *<input name="checkIn" type="date" required></label>\n<p id="date-rule-note" class="date-rule-note">Pilih durasi untuk melihat batas minimum check-in.</p>
 <label>Durasi *<select name="duration" id="duration" required><option value="">Pilih durasi</option><option value="daily">Harian</option><option value="weekly">Mingguan</option><option value="monthly">Bulanan</option><option value="yearly">Tahunan</option></select></label>
 <label>Lokasi Kostory / Kota *<select id="city" name="cityId" required><option value="">Memuat kota...</option></select></label>
 <label>Pilih Kostory / Cabang *<select name="branchId" id="branch" required disabled><option value="">Pilih kota terlebih dahulu</option></select></label>
