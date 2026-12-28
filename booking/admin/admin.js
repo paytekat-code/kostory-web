@@ -174,7 +174,8 @@ async function openDetail(r){
  $("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};
  $("book").onclick=async()=>{if(!canSetBooked(r)){$("feedback").textContent=bookedLeadTimeMessage(r);return}const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");try{await commitRoomAssignment({booking:r,roomId:selected[0],roomNumber:selected[1],roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,ratesSnapshot:r.stay.ratesSnapshot||{}});$("feedback").textContent="Status booked tersimpan. Kamar berhasil dikunci melalui transaksi Firestore.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh)}catch(e){$("feedback").textContent="Gagal menetapkan kamar: "+e.message}};
  $("wait").onclick=async()=>{await save(r,{bookingStatus:"waitlisted",roomAssignment:null},"Status waitlisted tersimpan.")};
- $("wa").onclick=()=>sendStatus(r);\n $("cancel-booking").onclick=()=>cancelBookingManually(r);
+ $("wa").onclick=()=>sendStatus(r);
+ $("cancel-booking").onclick=()=>cancelBookingManually(r);
  $("change-type").onchange=()=>refreshChangeRooms(r);
  $("change-wa").onclick=()=>sendChangeOffer(r);
  $("change-save").onclick=()=>saveRoomTypeChange(r);
