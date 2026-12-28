@@ -11,20 +11,20 @@ function openDetail(r){if(!r)return;const content=$("detail-content");content.in
 async function loadRooms(r){try{const [s,bs]=await Promise.all([getDocs(query(collection(db,"rooms"),where("branchId","==",r.stay.branchId),where("status","==","active"))),getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",r.stay.branchId)))]);const occupied=new Set(bs.docs.map(d=>d.data()).filter(x=>x.bookingStatus==="booked"&&x.roomAssignment?.roomId&&x.id!==r.id).map(x=>x.roomAssignment.roomId));const select=$("room");s.docs.filter(d=>!occupied.has(d.id)).forEach(d=>{const x=d.data();const o=document.createElement("option");o.value=d.id+"|"+x.roomNumber;o.textContent=x.roomNumber;select.append(o)})}catch(e){$("feedback").textContent="Daftar kamar tidak dapat dimuat: "+e.message}}
 async function sendPaymentInstructions(r){
   const feedback=$("feedback");
-  feedback.textContent="Memeriksa rekening pembayaran cabang...";
+  feedback.textContent="Memeriksa rekening aktif cabang...";
   try{
-    // Selalu ambil konfigurasi terbaru agar rekening yang baru ditambahkan/
-    // diperbarui di Master Rekening langsung digunakan oleh instruksi WA.
-    const configSnap=await getDoc(doc(db,"bookingPublicConfig",r.stay.branchId));
-    if(!configSnap.exists()) throw new Error("Konfigurasi Booking cabang belum tersedia. Periksa publikasi Master Data.");
-    const config=configSnap.data();
-    const account=config.paymentAccount||{};
+    const branchId=String(r.stay?.branchId||"").trim();
+    if(!branchId) throw new Error("ID cabang pada data booking tidak ditemukan.");
+
+    // Baca langsung dari Master Rekening, bukan salinan konfigurasi booking.
+    const accountSnap=await getDoc(doc(db,"branchPaymentAccounts",branchId));
+    if(!accountSnap.exists()) throw new Error("Rekening cabang belum terdaftar di Master Rekening.");
+    const account=accountSnap.data();
     const bankName=String(account.bankName||"").trim();
     const accountNumber=String(account.accountNumber||"").trim();
     const accountHolder=String(account.accountHolder||"").trim();
-
-    if(config.active!==true || !bankName || !accountNumber || !accountHolder){
-      throw new Error("Rekening aktif cabang belum lengkap. Periksa Master Rekening dan publikasikan ulang konfigurasi Booking.");
+    if(account.status!=="active"||!bankName||!accountNumber||!accountHolder){
+      throw new Error("Rekening cabang belum aktif atau datanya belum lengkap. Periksa Master Rekening.");
     }
 
     const msg=`Halo ${r.applicant.name}, berikut konfirmasi pengajuan booking Kostory Anda.
