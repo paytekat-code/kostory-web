@@ -174,3 +174,5 @@ dialog::backdrop{backdrop-filter:blur(2px)}
 .profile-field small{display:block;color:#718078;font-size:11px;margin-bottom:5px}
 .profile-field div{font-size:13px;line-height:1.45;color:#26382e;white-space:pre-wrap}
 @media(max-width:560px){.detail-title-row{padding-right:48px;flex-direction:column}.profile-toggle{width:100%}.profile-grid{grid-template-columns:1fr}.profile-head{align-items:flex-start;flex-direction:column}.profile-close{width:100%}}
+
+.status-checked-in{background:#e6f2ef;color:#176653}
