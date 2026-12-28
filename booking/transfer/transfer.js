@@ -91,9 +91,23 @@ async function submitTransfer(ev){
  $("submit-transfer").disabled=true;$("form-feedback").textContent="Memproses transfer secara aman...";
  try{
   const transferRef=doc(collection(db,"roomTransfers")),oldRef=doc(db,"occupancies",selected.id),newRef=doc(collection(db,"occupancies")),roomRef=doc(db,"rooms",v.targetRoom.id),lockRef=doc(db,"roomAssignmentLocks",v.targetRoom.id),oldPublic=doc(db,"bookingPublicAvailability",blockId(selected.roomId,selected.bookingId||selected.id)),newPublic=doc(db,"bookingPublicAvailability",blockId(v.targetRoom.id,selected.bookingId||selected.id));
-  const occQ=query(collection(db,"occupancies"),where("branchId","==",v.targetBranchId)),blockQ=query(collection(db,"bookingPublicAvailability"),where("branchId","==",v.targetBranchId));
+  // Firestore Web SDK transaction.get() hanya menerima DocumentReference,
+  // bukan Query. Ambil kandidat dokumen lebih dahulu, lalu baca ulang seluruh
+  // dokumen kandidat di dalam transaksi sebelum melakukan penulisan.
+  const [occCandidates,blockCandidates]=await Promise.all([
+   getDocs(query(collection(db,"occupancies"),where("branchId","==",v.targetBranchId))),
+   getDocs(query(collection(db,"bookingPublicAvailability"),where("branchId","==",v.targetBranchId)))
+  ]);
+  const occRefs=occCandidates.docs.map(d=>doc(db,"occupancies",d.id));
+  const blockRefs=blockCandidates.docs.map(d=>doc(db,"bookingPublicAvailability",d.id));
+  const oldLockRef=doc(db,"roomAssignmentLocks",selected.roomId);
   await runTransaction(db,async tx=>{
-   const [oldSnap,roomSnap,lockSnap,occSnap,blockSnap,oldPublicSnap]=await Promise.all([tx.get(oldRef),tx.get(roomRef),tx.get(lockRef),tx.get(occQ),tx.get(blockQ),tx.get(oldPublic)]);
+   const fixedReads=[tx.get(oldRef),tx.get(roomRef),tx.get(lockRef),tx.get(oldLockRef),tx.get(oldPublic)];
+   const candidateReads=[...occRefs.map(ref=>tx.get(ref)),...blockRefs.map(ref=>tx.get(ref))];
+   const snapshots=await Promise.all([...fixedReads,...candidateReads]);
+   const [oldSnap,roomSnap,lockSnap,oldLockSnap,oldPublicSnap]=snapshots.slice(0,5);
+   const occSnaps=snapshots.slice(5,5+occRefs.length);
+   const blockSnaps=snapshots.slice(5+occRefs.length);
    if(!oldSnap.exists()||oldSnap.data().status!=="active")throw new Error("Occupancy asal sudah tidak aktif. Muat ulang.");
    const latest=oldSnap.data();
    if(!canBranch(latest.branchId))throw new Error("Akses cabang asal tidak diizinkan.");
@@ -108,7 +122,10 @@ async function submitTransfer(ev){
    tx.update(oldRef,{status:"transferred",checkOutDate:v.transferDate,transfer:transferData,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
    tx.set(newRef,newData);
    const lock=lockSnap.exists()?lockSnap.data():{};
-   tx.set(lockRef,{branchId:v.targetBranchId,roomId:v.targetRoom.id,version:Number(lock.version||0)+1,lastTransferId:transferRef.id,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+   tx.set(lockRef,{...lock,branchId:v.targetBranchId,roomId:v.targetRoom.id,version:Number(lock.version||0)+1,activeOccupancyId:newRef.id,lastTransferId:transferRef.id,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+   if(oldLockSnap.exists()&&oldLockSnap.data().activeOccupancyId===selected.id){
+    tx.update(oldLockRef,{activeOccupancyId:null,version:Number(oldLockSnap.data().version||0)+1,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+   }
    if(oldPublicSnap.exists())tx.delete(oldPublic);
    tx.set(newPublic,{branchId:v.targetBranchId,roomTypeId:room.roomTypeId,roomId:v.targetRoom.id,startDate:v.transferDate,endDate:null,blocksUntilReleased:true,status:"occupied",updatedAt:serverTimestamp()});
    tx.set(transferRef,{...transferData,toOccupancyId:newRef.id,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
