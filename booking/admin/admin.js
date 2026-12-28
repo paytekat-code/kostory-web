@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, updateDoc, serverTimestamp, arrayUnion, runTransaction } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { auth, db } from "../../firebase/firebase-config.js";
 const $=id=>document.getElementById(id);let profile=null,records=[],activeRecord=null,changeTypes=[];
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
@@ -17,7 +17,7 @@ function openDetail(r){
  $("detail").showModal();loadRooms(r);loadChangeTypes(r);
  $("payment-wa").onclick=()=>sendPaymentInstructions(r);
  $("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};
- $("book").onclick=async()=>{const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");await save(r,{bookingStatus:"booked",roomAssignment:{roomId:selected[0],roomNumber:selected[1],assignedAt:serverTimestamp(),assignedBy:auth.currentUser.uid}},"Status booked tersimpan.")};
+ $("book").onclick=async()=>{const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");try{await commitRoomAssignment({booking:r,roomId:selected[0],roomNumber:selected[1],roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,ratesSnapshot:r.stay.ratesSnapshot||{}});$("feedback").textContent="Status booked tersimpan. Kamar berhasil dikunci melalui transaksi Firestore.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh)}catch(e){$("feedback").textContent="Gagal menetapkan kamar: "+e.message}};
  $("wait").onclick=async()=>{await save(r,{bookingStatus:"waitlisted",roomAssignment:null},"Status waitlisted tersimpan.")};
  $("wa").onclick=()=>sendStatus(r);
  $("change-type").onchange=()=>refreshChangeRooms(r);
@@ -49,13 +49,70 @@ Harga baru (${r.stay.duration}): ${money(choice.price)}
 Rencana check-in: ${r.stay.checkIn}
 
 Mohon konfirmasi apakah Anda menyetujui perubahan tipe kamar dan harga tersebut. Perubahan baru akan kami simpan setelah mendapat persetujuan Anda.`;window.open(`https://wa.me/${phone(r.applicant.phone)}?text=${encodeURIComponent(msg)}`,"_blank");$("change-save").disabled=false;$("change-feedback").textContent="Penawaran WhatsApp dibuka. Klik Simpan setelah disetujui hanya setelah calon penghuni menyatakan setuju."}
-async function saveRoomTypeChange(r){const choice=selectedChange(r),room=$("change-room").value;if(!choice||!room){$("change-feedback").textContent="Pilih tipe dan nomor kamar terlebih dahulu.";return}if(r.payment?.status!=="verified"){$("change-feedback").textContent="Verifikasi booking fee terlebih dahulu sebelum menyimpan perubahan.";return}const [roomId,roomNumber]=room.split("|");try{
- // Periksa ulang ketersediaan tepat sebelum menyimpan.
- const available=await getAvailableRooms(r,choice.type.id);if(!available.some(x=>x.id===roomId))throw new Error("Kamar baru saja terpakai atau tidak lagi tersedia. Muat ulang pilihan kamar.");
- const old={roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,roomAssignment:r.roomAssignment||null,changedAt:new Date().toISOString(),changedBy:auth.currentUser.uid};
- await updateDoc(doc(db,"bookingRequests",r.id),{"stay.roomTypeId":choice.type.id,"stay.roomTypeName":choice.type.name,"stay.roomPrice":choice.price,"stay.ratesSnapshot":choice.type.rates||{},"roomAssignment":{roomId,roomNumber,assignedAt:serverTimestamp(),assignedBy:auth.currentUser.uid},"bookingStatus":"booked",changeHistory:arrayUnion(old),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
- $("change-feedback").textContent="Perubahan tipe kamar tersimpan dan riwayat tipe/harga awal dicatat.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
- }catch(e){$("change-feedback").textContent="Gagal menyimpan perubahan: "+e.message}}
+async function commitRoomAssignment({booking,r,roomId,roomNumber,roomTypeId,roomTypeName,roomPrice,ratesSnapshot,historyEntry=null}){
+ const bookingRef=doc(db,"bookingRequests",booking.id);
+ const roomRef=doc(db,"rooms",roomId);
+ // One mutex document per physical room serializes simultaneous assignment attempts.
+ const lockRef=doc(db,"roomAssignmentLocks",roomId);
+ const branchQuery=query(collection(db,"bookingRequests"),where("stay.branchId","==",booking.stay.branchId));
+ await runTransaction(db,async tx=>{
+   const [lockSnap,roomSnap,bookingSnap,branchBookings]=await Promise.all([
+     tx.get(lockRef),tx.get(roomRef),tx.get(bookingRef),tx.get(branchQuery)
+   ]);
+   if(!bookingSnap.exists()) throw new Error("Data booking tidak ditemukan.");
+   if(!roomSnap.exists()) throw new Error("Data nomor kamar tidak ditemukan.");
+   const latest=bookingSnap.data(),roomData=roomSnap.data();
+   if(roomData.branchId!==booking.stay.branchId||roomData.status!=="active"||roomData.roomTypeId!==roomTypeId){
+     throw new Error("Nomor kamar tidak aktif atau tidak sesuai cabang/tipe kamar.");
+   }
+   if(latest.payment?.status!=="verified") throw new Error("Booking fee belum diverifikasi.");
+   const start=dateAt(latest.stay?.checkIn),end=addDuration(latest.stay?.checkIn,latest.stay?.duration);
+   if(!start||!end) throw new Error("Tanggal atau durasi booking tidak valid.");
+   const currentRoom=latest.roomAssignment?.roomId||null;
+   const conflict=branchBookings.docs.some(d=>{
+     const other={id:d.id,...d.data()};
+     if(other.id===booking.id||other.bookingStatus!=="booked"||other.roomAssignment?.roomId!==roomId)return false;
+     return blocksRoom(other,start,end,booking.id);
+   });
+   if(conflict) throw new Error("Kamar sudah ditempati/dipesan pada periode tersebut. Pilih kamar lain.");
+   const lockData=lockSnap.exists()?lockSnap.data():{};
+   if(lockData.branchId&&lockData.branchId!==booking.stay.branchId) throw new Error("Data pengunci kamar tidak cocok dengan cabang.");
+   const patch={
+     bookingStatus:"booked",
+     roomAssignment:{roomId,roomNumber,assignedAt:new Date(),assignedBy:auth.currentUser.uid},
+     updatedAt:new Date(),
+     updatedBy:auth.currentUser.uid
+   };
+   if(roomTypeId!==latest.stay.roomTypeId){
+     patch.stay={...latest.stay,roomTypeId,roomTypeName,roomPrice,ratesSnapshot:ratesSnapshot||{}};
+     patch.changeHistory=[...(latest.changeHistory||[]),historyEntry||{
+       roomTypeId:latest.stay.roomTypeId,roomTypeName:latest.stay.roomTypeName,
+       roomPrice:latest.stay.roomPrice,roomAssignment:latest.roomAssignment||null,
+       changedAt:new Date().toISOString(),changedBy:auth.currentUser.uid
+     }];
+   }
+   tx.set(lockRef,{
+     branchId:booking.stay.branchId,roomId,
+     version:Number(lockData.version||0)+1,
+     lastBookingId:booking.id,
+     updatedAt:new Date(),
+     updatedBy:auth.currentUser.uid
+   });
+   tx.update(bookingRef,patch);
+ });
+}
+async function saveRoomTypeChange(r){
+ const choice=selectedChange(r),room=$("change-room").value;
+ if(!choice||!room){$("change-feedback").textContent="Pilih tipe dan nomor kamar terlebih dahulu.";return}
+ if(r.payment?.status!=="verified"){$("change-feedback").textContent="Verifikasi booking fee terlebih dahulu sebelum perubahan disimpan.";return}
+ const [roomId,roomNumber]=room.split("|");
+ try{
+   const old={roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,roomAssignment:r.roomAssignment||null,changedAt:new Date().toISOString(),changedBy:auth.currentUser.uid};
+   await commitRoomAssignment({booking:r,roomId,roomNumber,roomTypeId:choice.type.id,roomTypeName:choice.type.name,roomPrice:choice.price,ratesSnapshot:choice.type.rates||{},historyEntry:old});
+   $("change-feedback").textContent="Perubahan tipe kamar tersimpan. Kamar berhasil dikunci melalui transaksi Firestore.";
+   await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
+ }catch(e){$("change-feedback").textContent="Gagal menyimpan perubahan: "+e.message}
+}
 async function sendPaymentInstructions(r){const feedback=$("feedback");feedback.textContent="Memeriksa rekening aktif cabang...";try{const branchId=String(r.stay?.branchId||"").trim();if(!branchId)throw new Error("ID cabang pada data booking tidak ditemukan.");const snap=await getDoc(doc(db,"branchPaymentAccounts",branchId));if(!snap.exists())throw new Error("Rekening cabang belum terdaftar di Master Rekening.");const a=snap.data();const bank=String(a.bankName||"").trim(),number=String(a.accountNumber||"").trim(),holder=String(a.accountHolder||"").trim();if(a.status!=="active"||!bank||!number||!holder)throw new Error("Rekening cabang belum aktif atau datanya belum lengkap.");const msg=`Halo ${r.applicant.name}, berikut konfirmasi pengajuan booking Kostory Anda.
 
 ID Booking: ${r.id}
