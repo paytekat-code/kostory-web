@@ -11,6 +11,36 @@ function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)
 function validStep(){const active=steps[current-1];for(const el of active.querySelectorAll("input,select,textarea")){if(el.disabled||el.type==="checkbox"&&el.closest("[hidden]"))continue;if(!el.checkValidity()){el.reportValidity();return false}}return true}
 function rupiah(v){return Number(v||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}
 function normalizePhone(v){let p=String(v||"").replace(/\D/g,"");if(p.startsWith("0"))p="62"+p.slice(1);return p}
+function localDateOnly(date){
+ const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function minimumLeadDays(duration){
+ return ({daily:2,weekly:3,monthly:14,yearly:14})[duration]??null;
+}
+function getMinimumCheckIn(duration){
+ const days=minimumLeadDays(duration);
+ if(days==null)return "";
+ const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+days);
+ return localDateOnly(d);
+}
+function validateCheckIn(){
+ const duration=$("duration").value,date=$("booking-form").elements.checkIn.value;
+ const min=getMinimumCheckIn(duration);
+ const input=$("booking-form").elements.checkIn;
+ input.min=min;
+ if(!duration||!date){$("date-rule-note").textContent="Pilih durasi untuk melihat batas minimum check-in.";return false}
+ const labels={daily:"Harian minimal H-2",weekly:"Mingguan minimal H-3",monthly:"Bulanan minimal H-14",yearly:"Tahunan minimal H-14"};
+ $("date-rule-note").textContent=`Ketentuan: ${labels[duration]}. Check-in paling cepat ${formatDateId(min)}.`;
+ if(date<min){
+   input.setCustomValidity(`Tanggal check-in untuk booking ${duration} harus minimal ${min}.`);
+   $("error").textContent=`Tanggal check-in belum memenuhi ketentuan ${labels[duration]}.`;
+   return false;
+ }
+ input.setCustomValidity("");
+ return true;
+}
+
 function toggleConditional(selectId,wrapId,fieldIds,required){const on=$(selectId).value==="Iya"||$(selectId).value==="Ada";$(wrapId).hidden=!on;fieldIds.forEach(id=>$(id).required=on)}
 $("critical-illness")?.addEventListener("change",()=>{const on=$("critical-illness").value==="Ada";if($("illness-detail-wrap"))$("illness-detail-wrap").hidden=!on;if($("illness-detail"))$("illness-detail").required=on});
 $("has-partner")?.addEventListener("change",()=>{const on=$("has-partner").value==="Iya";if($("partner-fields"))$("partner-fields").hidden=!on;["partner-name","partner-relation","partner-phone"].forEach(id=>{if($(id))$(id).required=on})});
@@ -80,7 +110,10 @@ function updateRoomPreview(){
 }
 $("room-type").addEventListener("change",updateRoomPreview);
 $("duration").addEventListener("change",updateRoomPreview);
-$("next").addEventListener("click",()=>{if(!validStep())return;if(current===1&&(!selectedConfig||!selectedRoomType)){ $("error").textContent="Pilih kota, cabang, dan tipe kamar.";return;}if(current===1&&!$("duration").value){$("error").textContent="Pilih durasi sewa.";return;}showStep(Math.min(4,current+1))});
+$("duration").addEventListener("change",()=>{validateCheckIn();updateRoomPreview()});
+$("booking-form").elements.checkIn.addEventListener("change",validateCheckIn);
+
+$("next").addEventListener("click",()=>{if(!validStep())return;if(current===1&&(!selectedConfig||!selectedRoomType)){ $("error").textContent="Pilih kota, cabang, dan tipe kamar.";return;}if(current===1&&!$("duration").value){$("error").textContent="Pilih durasi sewa.";return;}if(current===1&&!validateCheckIn())return;showStep(Math.min(4,current+1))});
 $("back").addEventListener("click",()=>showStep(Math.max(1,current-1)));
 function makeId(){const d=new Date(),yy=String(d.getFullYear()).slice(-2),mm=String(d.getMonth()+1).padStart(2,"0"),chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];return `BK-${yy}${mm}-${s}`}
 function calcAge(birthDate){
@@ -97,7 +130,7 @@ function formatDateId(value){
  return new Intl.DateTimeFormat("id-ID",{day:"2-digit",month:"long",year:"numeric"}).format(d).toUpperCase();
 }
 form.addEventListener("submit",async e=>{
- e.preventDefault();if(!validStep())return;
+ e.preventDefault();if(!validStep())return;if(!validateCheckIn()){showStep(1);return;}
  const b=$("submit");b.disabled=true;b.textContent="Menyimpan pengajuan...";
  try{
  const f=Object.fromEntries(new FormData(form).entries()),bookingId=makeId(),rates=selectedRoomType.rates||{},account=selectedConfig.paymentAccount||{};
