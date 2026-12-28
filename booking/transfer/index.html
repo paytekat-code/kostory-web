@@ -1,1 +1,35 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transfer Kamar | Kostory PMS</title><link rel="stylesheet" href="transfer.css?v=transfer-build01"></head>
+<body>
+<header><b>KOSTORY · PMS</b><span id="user-label">Memeriksa sesi...</span></header>
+<main>
+ <div class="heading"><div><div class="eyebrow">KOSTORY PMS · OPERASIONAL</div><h1>Transfer Kamar</h1><p>Pindahkan penghuni tanpa mengakhiri status penghuni aktif.</p></div><button id="reload" class="secondary">↻ Muat ulang</button></div>
+ <section class="stats"><article><span>Penghuni aktif</span><strong id="count-active">0</strong></article></section>
+ <section class="panel"><div class="panel-head"><div><h2>Penghuni aktif</h2><p>Pilih penghuni untuk memulai transfer kamar.</p></div><span id="result-count">0 penghuni</span></div>
+ <div class="filters"><input id="search" type="search" placeholder="Cari nama, kamar, ID booking..."><select id="branch"><option value="all">Semua cabang</option></select></div><div id="list" class="list">Memuat data...</div></section>
 
+</main>
+<dialog id="transfer-dialog"><div class="dialog-head"><div><div class="eyebrow">TRANSFER PENGHUNI</div><h2 id="dialog-title">Transfer Kamar</h2></div><button id="close-dialog" class="x">×</button></div>
+ <div id="tenant-summary" class="tenant-summary"></div>
+ <form id="transfer-form">
+  <section class="form-section"><h3>1. Tujuan transfer</h3>
+   
+   <div class="grid2"><label>Cabang tujuan<select id="target-branch" required></select></label><label>Nomor kamar tujuan<select id="target-room" required><option value="">Pilih cabang terlebih dahulu</option></select></label></div>
+   <div class="grid2"><label>Tanggal transfer<input id="transfer-date" type="date" required></label><label>Harga kamar baru (Rp)<input id="new-price" type="number" min="0" step="1" required></label></div>
+   <p id="approval-note" class="hint"></p>
+  </section>
+  <section class="form-section"><h3>2. Serah terima kamar lama</h3>
+   <div class="grid2"><label>Token awal kamar lama (kWh)<input id="old-initial" type="number" readonly></label><label>Token akhir kamar lama (kWh)<input id="old-final" type="number" min="0" step="0.01" required></label></div>
+   <label>Catatan kondisi kamar lama<textarea id="old-notes" rows="2" placeholder="Kondisi fasilitas, kerusakan, kunci, dan catatan lain"></textarea></label>
+  </section>
+  <section class="form-section"><h3>3. Serah terima kamar baru</h3>
+   <label>Token awal kamar baru (kWh)<input id="new-initial" type="number" min="0" step="0.01" required></label>
+   <label>Catatan tambahan<textarea id="notes" rows="2" placeholder="Catatan transfer (opsional)"></textarea></label>
+  </section>
+  <section class="form-section"><h3>4. Ringkasan harga</h3><div class="calculation"><div><span>Harga kamar lama</span><strong id="old-price-label">Rp0</strong></div><div><span>Harga kamar baru</span><strong id="new-price-label">Rp0</strong></div><div class="grand"><span>Selisih harga</span><strong id="price-difference">Rp0</strong></div><p class="hint">Harga baru lebih mahal: penghuni membayar selisih. Harga baru lebih murah: tidak ada refund otomatis. Deposit tetap tercatat.</p></div></section>
+  <div class="actions"><button type="button" id="cancel" class="secondary">Batal</button><button type="submit" id="submit-transfer">Proses Transfer</button></div><p id="form-feedback" class="feedback"></p>
+ </form>
+</dialog>
+<dialog id="result-dialog"><div class="dialog-head"><h2 id="result-title">Transfer berhasil</h2><button id="close-result" class="x">×</button></div><p id="result-message"></p><div class="actions"><button id="done" class="secondary">Tutup</button></div></dialog>
+<script type="module" src="transfer.js?v=transfer-build01"></script></body></html>
