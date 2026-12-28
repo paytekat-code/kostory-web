@@ -4,7 +4,51 @@ import { auth, db } from "../../firebase/firebase-config.js";
 const $=id=>document.getElementById(id);let profile=null,records=[],activeRecord=null,changeTypes=[];
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
 const phone=p=>String(p||"").replace(/\D/g,"").replace(/^0/,"62");
-async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));try{await syncPublicAvailability()}catch(syncError){console.warn("Sinkronisasi ketersediaan publik gagal",syncError)}render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
+function addDaysISO(value,days){
+ const d=dateAt(value);if(!d)return null;d.setDate(d.getDate()+days);return d.toLocaleDateString("en-CA");
+}
+async function runAutomaticCancellations(){
+ const today=new Date();today.setHours(0,0,0,0);
+ const due=records.filter(r=>["booked","waitlisted"].includes(r.bookingStatus)&&r.stay?.checkIn&&(()=>{
+  const deadline=dateAt(addDaysISO(r.stay.checkIn,3));return deadline&&today>deadline;
+ })());
+ for(const r of due){
+  const cancellation={type:"automatic",reason:"Tidak ada kabar dari calon penghuni dan dianggap membatalkan sepihak.",bookingFeeRefundDecision:"none",bookingFeeAmount:Number(r.payment?.bookingFee||300000),refundAmount:0,forfeitedAmount:Number(r.payment?.bookingFee||300000),cancelledAt:serverTimestamp(),cancelledBy:"system",rule:"no_checkin_after_3_days"};
+  await updateDoc(doc(db,"bookingRequests",r.id),{bookingStatus:"cancelled",roomAssignment:null,cancellation,updatedAt:serverTimestamp(),updatedBy:"system"});
+  if(r.roomAssignment?.roomId)await deleteDoc(doc(db,"bookingPublicAvailability",publicBlockId(r.roomAssignment.roomId,r.id)));
+ }
+ if(due.length){
+  records=records.map(r=>due.some(d=>d.id===r.id)?{...r,bookingStatus:"cancelled",roomAssignment:null}:r);
+  console.info(`${due.length} booking otomatis dibatalkan karena melewati 3 hari tanpa check-in.`);
+ }
+}
+async function cancelBookingManually(r){
+ if(!["booked","waitlisted"].includes(r.bookingStatus)){ $("feedback").textContent="Hanya booking Booked atau Waiting List yang dapat dibatalkan.";return; }
+ const reason=prompt("Alasan pembatalan wajib diisi:");
+ if(reason===null)return;
+ if(!reason.trim()){alert("Alasan pembatalan wajib diisi.");return;}
+ const fee=Number(r.payment?.bookingFee||300000);
+ const choice=prompt(`Keputusan pengembalian Booking Fee Rp${fee.toLocaleString("id-ID")}\\nKetik: FULL = seluruhnya, PARTIAL = sebagian, NONE = tidak dikembalikan`);
+ if(choice===null)return;
+ const mode=choice.trim().toUpperCase();
+ let refundAmount=0;
+ if(mode==="FULL")refundAmount=fee;
+ else if(mode==="PARTIAL"){
+  const raw=prompt(`Masukkan nominal pengembalian (maksimal Rp${fee.toLocaleString("id-ID")})`);
+  if(raw===null)return;
+  refundAmount=Number(String(raw).replace(/[^0-9]/g,""));
+  if(!Number.isFinite(refundAmount)||refundAmount<=0||refundAmount>=fee){alert("Nominal sebagian harus lebih dari 0 dan kurang dari booking fee.");return;}
+ }else if(mode!=="NONE"){alert("Pilihan tidak dikenal. Gunakan FULL, PARTIAL, atau NONE.");return;}
+ if(!confirm("Batalkan booking ini? Kamar akan dilepas dan riwayat pembatalan disimpan."))return;
+ const cancellation={type:"manual",reason:reason.trim(),bookingFeeRefundDecision:mode.toLowerCase(),bookingFeeAmount:fee,refundAmount,forfeitedAmount:fee-refundAmount,cancelledAt:serverTimestamp(),cancelledBy:auth.currentUser.uid};
+ try{
+  await updateDoc(doc(db,"bookingRequests",r.id),{bookingStatus:"cancelled",roomAssignment:null,cancellation,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+  if(r.roomAssignment?.roomId)await deleteDoc(doc(db,"bookingPublicAvailability",publicBlockId(r.roomAssignment.roomId,r.id)));
+  $("feedback").textContent="Booking dibatalkan. Kamar sudah dilepas.";
+  await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
+ }catch(e){$("feedback").textContent="Gagal membatalkan booking: "+e.message;}
+}
+async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));try{await runAutomaticCancellations()}catch(cancelError){console.warn("Pembatalan otomatis gagal",cancelError)}try{await syncPublicAvailability()}catch(syncError){console.warn("Sinkronisasi ketersediaan publik gagal",syncError)}render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
 function agreedPrice(r){return Number(r.checkInAgreement?.agreedPrice ?? r.stay?.roomPrice ?? 0);}
 function isFullyPaid(r){return r.payment?.status==="verified" && r.payment?.roomPaymentStatus==="paid" && Number(r.payment?.roomPaidAmount||0)>=agreedPrice(r);}
 function paymentSummary(r){
@@ -60,8 +104,8 @@ function render(){
  });
  $("result-count").textContent=`${rows.length} pengajuan`;
  $("list").innerHTML=rows.length?rows.map(r=>{
-   const st=r.bookingStatus==="checked_in"?"Checked-in":r.bookingStatus==="booked"?"Booked":r.bookingStatus==="waitlisted"?"Waiting list":"Menunggu pembayaran";
-   const cls=r.bookingStatus==="checked_in"?"status-checked-in":r.bookingStatus==="booked"?"status-booked":r.bookingStatus==="waitlisted"?"status-waitlisted":"status-pending";
+   const st=r.bookingStatus==="checked_in"?"Checked-in":r.bookingStatus==="booked"?"Booked":r.bookingStatus==="waitlisted"?"Waiting list":r.bookingStatus==="cancelled"?"Dibatalkan":"Menunggu pembayaran";
+   const cls=r.bookingStatus==="checked_in"?"status-checked-in":r.bookingStatus==="booked"?"status-booked":r.bookingStatus==="waitlisted"?"status-waitlisted":r.bookingStatus==="cancelled"?"status-cancelled":"status-pending";
    return `<article class="item"><div class="item-main"><div class="item-top"><b>${r.applicant?.name||"-"}</b><span class="tag ${cls}">${st}</span></div><small class="booking-meta">${r.id} · ${r.stay?.branchName||r.stay?.branchId||""} · Check-in ${r.stay?.checkIn||"-"}</small><p class="room-line">${r.stay?.roomTypeName||"-"} <span>·</span> ${money(r.stay?.roomPrice)} / ${r.stay?.duration||""}</p><small class="payment-state">${paymentSummary(r)}</small></div><button class="manage-btn" data-id="${r.id}">Kelola</button></article>`;
  }).join(""):"<div class='empty-state'>Tidak ada pengajuan yang sesuai dengan pencarian atau filter.</div>";
  document.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openDetail(records.find(r=>r.id===b.dataset.id))));
@@ -114,7 +158,7 @@ async function openDetail(r){
  const content=$("detail-content");
  content.innerHTML=`<div class="detail-title-row"><div><h2>${safe(r.applicant?.name||"-")}</h2><p class="muted">${safe(r.id)} · ${safe(r.stay?.branchName||"")}</p></div><button type="button" id="profile-toggle" class="profile-toggle">Detail Profil</button></div><p>WhatsApp: ${safe(r.applicant?.phone||"-")}<br>Tipe kamar: <b>${safe(r.stay?.roomTypeName||"-")}</b><br>Rencana check-in: ${formatDateLong(r.stay?.checkIn)}<br>Durasi: <b>${durationLabel(r.stay?.duration)}</b><br>Syarat penetapan Booked: ${bookedLeadTimeMessage(r)}<br>Harga kamar: <b>${money(r.stay?.roomPrice)}</b><br>Booking fee: <b>${money(r.payment?.bookingFee)}</b></p><p>Booking fee: <b>${r.payment?.status==="verified"?"Terverifikasi":"Belum diverifikasi"}</b><br>Pelunasan kamar: <b>${r.payment?.roomPaymentStatus==="paid"?"Lunas":"Belum lunas"}</b><br>Status pembayaran: <b>${isFullyPaid(r)?"LUNAS":"BELUM LUNAS"}</b><br>Status booking: <b>${safe(r.bookingStatus||"-")}</b></p>${detailProfileMarkup(r)}
  <div class="field"><label>Nomor kamar (isi untuk status booked)</label><select id="room"><option value="">Pilih kamar tersedia</option></select></div>
- <div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Booking Fee</button><button id="book" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button></div>
+ <div class="actions"><button id="payment-wa">Kirim Instruksi Pembayaran WA</button><button id="verify" ${r.payment?.status==="verified"?"disabled":""}>Verifikasi Booking Fee</button><button id="book" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Booked</button><button id="wait" ${r.payment?.status!=="verified"||r.bookingStatus==="checked_in"?"disabled":""}>Tetapkan Waitlisted</button><button id="wa">WhatsApp Konfirmasi</button><button id="cancel-booking" class="danger-btn" ${!["booked","waitlisted"].includes(r.bookingStatus)?"disabled":""}>Batalkan Booking</button></div>${r.cancellation?`<section class="change-box"><h3>Riwayat Pembatalan</h3><p>Jenis: ${safe(r.cancellation.type)}<br>Alasan: ${safe(r.cancellation.reason)}<br>Booking fee: ${money(r.cancellation.bookingFeeAmount)}<br>Keputusan refund: ${safe(r.cancellation.bookingFeeRefundDecision)}<br>Nominal refund: ${money(r.cancellation.refundAmount)}<br>Nominal hangus: ${money(r.cancellation.forfeitedAmount)}</p></section>`:""}
  <hr><section class="change-box"><h3>Check-in Penghuni</h3><p class="muted">Tanggal aktual check-in dapat berbeda dari tanggal rencana booking. Waiting list dapat langsung check-in tanpa melalui status Booked.</p><div class="field"><label for="actual-checkin">Pilih Tanggal Check-in</label><input id="actual-checkin" type="date" value="${r.checkInAgreement?.actualDate||new Date().toLocaleDateString("en-CA")}"></div><div class="field"><label for="checkin-duration">Pilih Durasi</label><select id="checkin-duration"><option value="daily">Daily · Harian</option><option value="weekly">Weekly · Mingguan</option><option value="monthly">Monthly · Bulanan</option><option value="yearly">Yearly · Tahunan</option></select></div><div class="field"><label for="checkin-room-type">Tipe Kamar</label><select id="checkin-room-type"><option value="">Memuat tipe kamar...</option></select></div><div class="field"><label for="checkin-price">Harga Kesepakatan (Rp)</label><input id="checkin-price" type="number" min="1" step="1000" placeholder="Masukkan harga kesepakatan" value="${r.checkInAgreement?.agreedPrice??r.stay?.roomPrice??""}"></div><div class="field"><label for="checkin-room">Pilih Nomor Kamar tersedia</label><select id="checkin-room"><option value="">Pilih tipe kamar dan tanggal</option></select></div><div class="field"><label for="checkin-meter">Token Meteran Awal (kWh)</label><input id="checkin-meter" type="number" min="0" step="0.01" placeholder="Masukkan angka meteran awal" value="${r.checkInAgreement?.initialMeterKwh??""}"></div><div class="actions checkin-actions"><button id="settle" ${r.payment?.status!=="verified"||r.payment?.roomPaymentStatus==="paid"?"disabled":""}>Konfirmasi Pelunasan</button><button id="checkin" ${!isFullyPaid(r)||!["booked","waitlisted"].includes(r.bookingStatus)?"disabled":""}>Proses Check-in</button></div><p id="checkin-feedback" class="muted"></p></section>
  <hr><section class="change-box"><h3>Ubah Tipe Kamar</h3><p class="muted">Gunakan jika tipe kamar awal tidak tersedia atau calon penghuni meminta alternatif.</p><div class="field"><label>Tipe kamar pengganti</label><select id="change-type"><option value="">Memuat tipe kamar...</option></select></div><div class="field"><label>Harga sesuai durasi booking</label><p id="change-price" class="muted">Pilih tipe kamar.</p></div><div class="field"><label>Nomor kamar tersedia</label><select id="change-room"><option value="">Pilih tipe kamar terlebih dahulu</option></select></div><div class="actions"><button id="change-wa">Kirim penawaran via WhatsApp</button><button id="change-save" disabled>Simpan setelah disetujui</button></div><p id="change-feedback" class="muted">Perubahan belum disimpan. Minta persetujuan calon penghuni terlebih dahulu.</p></section>
  <p id="feedback" class="muted"></p>`;
@@ -130,7 +174,7 @@ async function openDetail(r){
  $("verify").onclick=async()=>{await save(r,{payment:{...r.payment,status:"verified",verifiedAt:serverTimestamp(),verifiedBy:auth.currentUser.uid}},"Pembayaran diverifikasi.")};
  $("book").onclick=async()=>{if(!canSetBooked(r)){$("feedback").textContent=bookedLeadTimeMessage(r);return}const room=$("room").value;if(!room){$("feedback").textContent="Pilih kamar terlebih dahulu.";return}const selected=room.split("|");try{await commitRoomAssignment({booking:r,roomId:selected[0],roomNumber:selected[1],roomTypeId:r.stay.roomTypeId,roomTypeName:r.stay.roomTypeName,roomPrice:r.stay.roomPrice,ratesSnapshot:r.stay.ratesSnapshot||{}});$("feedback").textContent="Status booked tersimpan. Kamar berhasil dikunci melalui transaksi Firestore.";await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh)}catch(e){$("feedback").textContent="Gagal menetapkan kamar: "+e.message}};
  $("wait").onclick=async()=>{await save(r,{bookingStatus:"waitlisted",roomAssignment:null},"Status waitlisted tersimpan.")};
- $("wa").onclick=()=>sendStatus(r);
+ $("wa").onclick=()=>sendStatus(r);\n $("cancel-booking").onclick=()=>cancelBookingManually(r);
  $("change-type").onchange=()=>refreshChangeRooms(r);
  $("change-wa").onclick=()=>sendChangeOffer(r);
  $("change-save").onclick=()=>saveRoomTypeChange(r);

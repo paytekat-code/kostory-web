@@ -182,3 +182,4 @@ dialog::backdrop{backdrop-filter:blur(2px)}
 .checkin-actions button{flex:1;min-width:0}
 #checkin-price,#checkin-meter{width:100%}
 @media(max-width:520px){.checkin-actions{flex-direction:column}.checkin-actions button{width:100%}}
+\n.status-cancelled{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}.danger-btn{background:#b91c1c!important;color:#fff!important}\n
