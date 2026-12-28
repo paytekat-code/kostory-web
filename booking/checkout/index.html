@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Check-out | Kostory PMS</title>
-<link rel="stylesheet" href="checkout.css?v=checkout-build01">
+<link rel="stylesheet" href="checkout.css?v=checkout-build03-transfer-history">
 </head>
 <body>
 <header><b>KOSTORY · PMS</b><span id="user-label">Memeriksa sesi...</span></header>
@@ -30,6 +30,10 @@
  <div class="dialog-head"><div><div class="eyebrow">PENYELESAIAN PENGHUNIAN</div><h2 id="dialog-title">Proses Check-out</h2></div><button id="close-dialog" class="x">×</button></div>
  <div id="tenant-summary" class="tenant-summary"></div>
  <form id="checkout-form">
+  <section class="form-section">
+   <h3>Riwayat kamar selama menjadi penghuni</h3>
+   <div id="room-history" class="history-box">Memuat riwayat transfer...</div>
+  </section>
   <section class="form-section">
    <h3>1. Data Check-out</h3>
    <div class="grid2">
@@ -86,5 +90,5 @@
  <p id="result-message"></p>
  <div class="actions"><button id="send-wa">Kirim laporan WhatsApp</button><button id="done" class="secondary">Tutup</button></div>
 </dialog>
-<script type="module" src="checkout.js?v=checkout-build01"></script>
+<script type="module" src="checkout.js?v=checkout-build03-transfer-history"></script>
 </body></html>
