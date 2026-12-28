@@ -4,24 +4,6 @@ import { auth, db } from "../../firebase/firebase-config.js";
 const $=id=>document.getElementById(id);let profile=null,records=[],activeRecord=null,changeTypes=[];
 const money=n=>Number(n||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0});
 const phone=p=>String(p||"").replace(/\D/g,"").replace(/^0/,"62");
-function addDaysISO(value,days){
- const d=dateAt(value);if(!d)return null;d.setDate(d.getDate()+days);return d.toLocaleDateString("en-CA");
-}
-async function runAutomaticCancellations(){
- const today=new Date();today.setHours(0,0,0,0);
- const due=records.filter(r=>["booked","waitlisted"].includes(r.bookingStatus)&&r.stay?.checkIn&&(()=>{
-  const deadline=dateAt(addDaysISO(r.stay.checkIn,3));return deadline&&today>deadline;
- })());
- for(const r of due){
-  const cancellation={type:"automatic",reason:"Tidak ada kabar dari calon penghuni dan dianggap membatalkan sepihak.",bookingFeeRefundDecision:"none",bookingFeeAmount:Number(r.payment?.bookingFee||300000),refundAmount:0,forfeitedAmount:Number(r.payment?.bookingFee||300000),cancelledAt:serverTimestamp(),cancelledBy:"system",rule:"no_checkin_after_3_days"};
-  await updateDoc(doc(db,"bookingRequests",r.id),{bookingStatus:"cancelled",roomAssignment:null,cancellation,updatedAt:serverTimestamp(),updatedBy:"system"});
-  if(r.roomAssignment?.roomId)await deleteDoc(doc(db,"bookingPublicAvailability",publicBlockId(r.roomAssignment.roomId,r.id)));
- }
- if(due.length){
-  records=records.map(r=>due.some(d=>d.id===r.id)?{...r,bookingStatus:"cancelled",roomAssignment:null}:r);
-  console.info(`${due.length} booking otomatis dibatalkan karena melewati 3 hari tanpa check-in.`);
- }
-}
 async function cancelBookingManually(r){
  if(!["booked","waitlisted"].includes(r.bookingStatus)){ $("feedback").textContent="Hanya booking Booked atau Waiting List yang dapat dibatalkan.";return; }
  const reason=prompt("Alasan pembatalan wajib diisi:");
@@ -48,7 +30,7 @@ async function cancelBookingManually(r){
   await load();const fresh=records.find(x=>x.id===r.id);if(fresh)openDetail(fresh);
  }catch(e){$("feedback").textContent="Gagal membatalkan booking: "+e.message;}
 }
-async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));try{await runAutomaticCancellations()}catch(cancelError){console.warn("Pembatalan otomatis gagal",cancelError)}try{await syncPublicAvailability()}catch(syncError){console.warn("Sinkronisasi ketersediaan publik gagal",syncError)}render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
+async function load(){ $("list").textContent="Memuat data...";try{let snaps=[];if(profile.role==="pengurus_cabang"){for(const branchId of (profile.assignedBranches||[])){snaps.push(await getDocs(query(collection(db,"bookingRequests"),where("stay.branchId","==",branchId))))}}else{snaps=[await getDocs(collection(db,"bookingRequests"))]}records=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));try{await syncPublicAvailability()}catch(syncError){console.warn("Sinkronisasi ketersediaan publik gagal",syncError)}render()}catch(e){$("list").textContent="Gagal memuat: "+e.message}}
 function agreedPrice(r){return Number(r.checkInAgreement?.agreedPrice ?? r.stay?.roomPrice ?? 0);}
 function isFullyPaid(r){return r.payment?.status==="verified" && r.payment?.roomPaymentStatus==="paid" && Number(r.payment?.roomPaidAmount||0)>=agreedPrice(r);}
 function paymentSummary(r){
