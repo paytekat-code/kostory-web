@@ -1,1 +1,90 @@
-
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check-out | Kostory PMS</title>
+<link rel="stylesheet" href="checkout.css?v=checkout-build01">
+</head>
+<body>
+<header><b>KOSTORY · PMS</b><span id="user-label">Memeriksa sesi...</span></header>
+<main>
+  <div class="heading">
+    <div><div class="eyebrow">KOSTORY PMS · OPERASIONAL</div><h1>Manajemen Check-out</h1><p>Periksa kondisi kamar, catat meteran akhir, dan selesaikan deposit penghuni.</p></div>
+    <button id="reload" class="secondary">↻ Muat ulang</button>
+  </div>
+  <section class="stats">
+    <article><span>Penghuni aktif</span><strong id="count-active">0</strong></article>
+    <article><span>Cabang terakses</span><strong id="count-branches">0</strong></article>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Daftar penghuni aktif</h2><p>Pilih penghuni untuk memulai proses Check-out.</p></div><span id="result-count">0 penghuni</span></div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Cari nama, kamar, atau ID booking...">
+      <select id="branch"><option value="all">Semua cabang</option></select>
+    </div>
+    <div id="list" class="list">Memuat data...</div>
+  </section>
+</main>
+<dialog id="checkout-dialog">
+ <div class="dialog-head"><div><div class="eyebrow">PENYELESAIAN PENGHUNIAN</div><h2 id="dialog-title">Proses Check-out</h2></div><button id="close-dialog" class="x">×</button></div>
+ <div id="tenant-summary" class="tenant-summary"></div>
+ <form id="checkout-form">
+  <section class="form-section">
+   <h3>1. Data Check-out</h3>
+   <div class="grid2">
+    <label>Tanggal Check-out aktual<input id="checkout-date" type="date" required></label>
+    <label>Token listrik akhir (kWh)<input id="final-meter" type="number" min="0" step="0.01" required></label>
+   </div>
+   <div class="grid2">
+    <label>Token awal (kWh)<input id="initial-meter" type="number" readonly></label>
+    <label>Tarif listrik per kWh (Rp)<input id="electricity-rate" type="number" min="0" step="1" value="1500" required></label>
+   </div>
+   <p class="hint">Potongan listrik hanya dihitung jika token akhir lebih rendah daripada token awal.</p>
+  </section>
+  <section class="form-section">
+   <h3>2. Checklist kondisi kamar & fasilitas</h3>
+   <p class="hint">Centang jika kondisi item baik dan lengkap. Tidak memerlukan foto.</p>
+   <div class="checks">
+    <label><input type="checkbox" id="ck-wall"> Dinding dan plafon baik</label>
+    <label><input type="checkbox" id="ck-floor"> Lantai dan kebersihan kamar baik</label>
+    <label><input type="checkbox" id="ck-door"> Pintu, kunci, dan akses lengkap</label>
+    <label><input type="checkbox" id="ck-furniture"> Furnitur dan perlengkapan kamar lengkap</label>
+    <label><input type="checkbox" id="ck-electrical"> Lampu, stop kontak, dan perangkat listrik baik</label>
+    <label><input type="checkbox" id="ck-bathroom"> Kamar mandi dan sanitair baik</label>
+    <label><input type="checkbox" id="ck-facilities"> Fasilitas kamar lainnya baik</label>
+   </div>
+   <label>Catatan kondisi / kerusakan / kehilangan<textarea id="condition-notes" rows="3" placeholder="Jelaskan kerusakan atau barang yang hilang, jika ada."></textarea></label>
+   <div class="grid2">
+    <label>Potongan kerusakan / kehilangan (Rp)<input id="damage-deduction" type="number" min="0" step="1" value="0"></label>
+    <label>Potongan lainnya (Rp)<input id="other-deduction" type="number" min="0" step="1" value="0"></label>
+   </div>
+   <label>Keterangan potongan lainnya<input id="other-note" type="text" placeholder="Opsional"></label>
+  </section>
+  <section class="form-section">
+   <h3>3. Perhitungan deposit</h3>
+   <div class="grid2">
+    <label>Deposit tercatat (Rp)<input id="deposit-amount" type="number" min="0" step="1" required></label>
+    <label>Penerima refund<input id="refund-recipient" type="text" readonly></label>
+   </div>
+   <div class="calculation">
+    <div><span>Potongan token listrik</span><strong id="token-result">Rp0</strong></div>
+    <div><span>Potongan kerusakan / kehilangan</span><strong id="damage-result">Rp0</strong></div>
+    <div><span>Potongan lainnya</span><strong id="other-result">Rp0</strong></div>
+    <div><span>Total potongan</span><strong id="total-result">Rp0</strong></div>
+    <div class="grand"><span>Estimasi pengembalian deposit</span><strong id="refund-result">Rp0</strong></div>
+    <div id="balance-row" class="balance" hidden><span>Kekurangan yang masih harus dibayar</span><strong id="balance-result">Rp0</strong></div>
+   </div>
+   <p class="hint">Pengembalian dihitung dari deposit dikurangi seluruh potongan. Jika potongan melebihi deposit, refund menjadi Rp0 dan selisih tercatat sebagai kewajiban penghuni.</p>
+  </section>
+  <div class="actions"><button type="button" id="cancel" class="secondary">Batal</button><button type="submit" id="complete">Selesaikan Check-out</button></div>
+  <p id="form-feedback" class="feedback"></p>
+ </form>
+</dialog>
+<dialog id="result-dialog">
+ <div class="dialog-head"><h2>Check-out berhasil</h2><button id="close-result" class="x">×</button></div>
+ <p id="result-message"></p>
+ <div class="actions"><button id="send-wa">Kirim laporan WhatsApp</button><button id="done" class="secondary">Tutup</button></div>
+</dialog>
+<script type="module" src="checkout.js?v=checkout-build01"></script>
+</body></html>
