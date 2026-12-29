@@ -12,6 +12,10 @@ const notice = $("notice");
 let currentProfile = null;
 let cities = [];
 let branches = [];
+let globalBranchFacilities = [];
+let globalPolicies = [];
+let selectedFacilityIds = [];
+let selectedPolicyIds = [];
 
 function showNotice(message, type = "success") {
   notice.textContent = message;
@@ -36,6 +40,44 @@ async function loadCities() {
     .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
   renderCities();
   fillCityOptions();
+}
+async function loadBranchCatalogs() {
+  const [facilitySnap, policySnap] = await Promise.all([
+    getDocs(query(collection(db, "globalFacilities"), where("category", "==", "branch"))),
+    getDocs(collection(db, "globalPolicies"))
+  ]);
+  globalBranchFacilities = facilitySnap.docs
+    .map(d => ({ id:d.id, ...d.data() }))
+    .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
+  globalPolicies = policySnap.docs
+    .map(d => ({ id:d.id, ...d.data() }))
+    .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
+}
+function renderBranchChoices() {
+  const facilityHost = $("branchFacilities");
+  const policyHost = $("branchPolicies");
+  const visibleFacilities = globalBranchFacilities.filter(item =>
+    item.status === "active" || selectedFacilityIds.includes(item.id)
+  );
+  const visiblePolicies = globalPolicies.filter(item =>
+    item.status === "active" || selectedPolicyIds.includes(item.id)
+  );
+
+  facilityHost.innerHTML = visibleFacilities.length ? visibleFacilities.map(item => `
+    <label class="choice-item ${item.status !== "active" ? "choice-item-inactive" : ""}">
+      <input type="checkbox" data-branch-facility value="${esc(item.id)}" ${selectedFacilityIds.includes(item.id) ? "checked" : ""} ${item.status !== "active" ? "disabled" : ""}>
+      <span>${esc(item.name || "Tanpa nama")}${item.status !== "active" ? ' <small>(Nonaktif · pilihan lama)</small>' : ""}</span>
+    </label>`).join("") : '<p class="empty">Belum ada fasilitas cabang aktif di Master Fasilitas Umum.</p>';
+
+  policyHost.innerHTML = visiblePolicies.length ? visiblePolicies.map(item => `
+    <label class="choice-item ${item.status !== "active" ? "choice-item-inactive" : ""}">
+      <input type="checkbox" data-branch-policy value="${esc(item.id)}" ${selectedPolicyIds.includes(item.id) ? "checked" : ""} ${item.status !== "active" ? "disabled" : ""}>
+      <span>${esc(item.name || "Tanpa nama")}${item.status !== "active" ? ' <small>(Nonaktif · pilihan lama)</small>' : ""}</span>
+    </label>`).join("") : '<p class="empty">Belum ada kebijakan aktif di Master Ketentuan Umum.</p>';
+}
+function readBranchChoices() {
+  selectedFacilityIds = [...document.querySelectorAll("[data-branch-facility]:checked")].map(el => el.value);
+  selectedPolicyIds = [...document.querySelectorAll("[data-branch-policy]:checked")].map(el => el.value);
 }
 async function loadBranches() {
   let docs = [];
@@ -99,7 +141,10 @@ function openBranchDialog(branch = null) {
   $("branchName").value = branch?.name || "";
   $("branchAddress").value = branch?.address || "";
   $("branchStatus").value = branch?.status || "active";
+  selectedFacilityIds = Array.isArray(branch?.facilityIds) ? [...branch.facilityIds] : [];
+  selectedPolicyIds = Array.isArray(branch?.policyIds) ? [...branch.policyIds] : [];
   fillCityOptions(branch?.cityId || "");
+  renderBranchChoices();
   $("branchDialog").showModal();
 }
 
@@ -191,6 +236,14 @@ async function publishBookingLocations() {
       cityName: city.name || "",
       active: true,
       roomTypes: branchTypes,
+      branchFacilities: (Array.isArray(branch.facilityIds) ? branch.facilityIds : [])
+        .map(id => globalBranchFacilities.find(item => item.id === id))
+        .filter(item => item && item.status === "active")
+        .map(item => ({ id:item.id, name:item.name || "" })),
+      policies: (Array.isArray(branch.policyIds) ? branch.policyIds : [])
+        .map(id => globalPolicies.find(item => item.id === id))
+        .filter(item => item && item.status === "active")
+        .map(item => ({ id:item.id, name:item.name || "" })),
       paymentAccount,
       publishedAt: serverTimestamp(),
       updatedAt: serverTimestamp()
@@ -227,10 +280,13 @@ async function saveBranch(event) {
   event.preventDefault();
   if (!isOwner()) return showNotice("Hanya Owner yang dapat mengubah Master Cabang.", "error");
   const id = $("branchId").value;
+  readBranchChoices();
   const data = {
     name: $("branchName").value.trim(),
     cityId: $("branchCity").value,
     address: $("branchAddress").value.trim(),
+    facilityIds: [...new Set(selectedFacilityIds)],
+    policyIds: [...new Set(selectedPolicyIds)],
     status: $("branchStatus").value,
     updatedAt: serverTimestamp()
   };
@@ -287,6 +343,7 @@ watchAuth(async user => {
       el.hidden = !isOwner();
     });
     await loadCities();
+    await loadBranchCatalogs();
     await loadBranches();
     await publishBookingLocations();
   } catch (error) {

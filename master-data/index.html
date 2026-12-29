@@ -72,6 +72,16 @@
       <label>Nama Cabang<input id="branchName" maxlength="100" required placeholder="Contoh: Kostory Mekar"></label>
       <label>Kota<select id="branchCity" required><option value="">Pilih kota</option></select></label>
       <label>Alamat Lengkap<textarea id="branchAddress" rows="3" required placeholder="Masukkan alamat cabang"></textarea></label>
+      <fieldset class="choice-fieldset">
+        <legend>Fasilitas Kost</legend>
+        <p class="field-hint">Pilih fasilitas umum yang benar-benar tersedia di cabang ini.</p>
+        <div id="branchFacilities" class="choice-grid"><p class="empty">Memuat katalog fasilitas...</p></div>
+      </fieldset>
+      <fieldset class="choice-fieldset">
+        <legend>Kebijakan Kost</legend>
+        <p class="field-hint">Pilih ketentuan yang berlaku untuk penghuni di cabang ini.</p>
+        <div id="branchPolicies" class="choice-grid"><p class="empty">Memuat katalog kebijakan...</p></div>
+      </fieldset>
       <label>Status<select id="branchStatus"><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select></label>
       <div class="dialog-actions"><button class="button button-light" value="cancel">Batal</button><button id="saveBranchBtn" class="button button-primary" value="default">Simpan</button></div>
     </form>
