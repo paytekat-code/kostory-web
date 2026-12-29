@@ -109,32 +109,56 @@ function detailSection(title,icon,items){
  const list=asItems(items);
  return `<article class="detail-section"><div class="detail-section-title"><span>${icon}</span><h3>${title}</h3></div>${list.length?`<ul>${list.map(x=>`<li>${escHtml(x)}</li>`).join("")}</ul>`:'<p class="detail-empty">Informasi belum tersedia.</p>'}</article>`;
 }
-function openRoomDetails(){
+let globalFacilityMapPromise=null;
+async function resolveRoomTypeFacilities(room){
+ // room-types menyimpan pilihan sebagai ID dokumen globalFacilities, bukan nama fasilitas.
+ const roomIds=Array.isArray(room.roomFacilityIds)?room.roomFacilityIds:[];
+ const bathroomIds=Array.isArray(room.bathroomFacilityIds)?room.bathroomFacilityIds:[];
+ if(!roomIds.length&&!bathroomIds.length)return {roomFacilities:[],bathroomFacilities:[]};
+ if(!globalFacilityMapPromise){
+  globalFacilityMapPromise=getDocs(collection(db,"globalFacilities"))
+   .then(snapshot=>new Map(snapshot.docs.map(d=>[d.id,{id:d.id,...d.data()}])))
+   .catch(error=>{globalFacilityMapPromise=null;throw error;});
+ }
+ const facilityMap=await globalFacilityMapPromise;
+ const namesFor=(ids,category)=>ids.map(id=>facilityMap.get(id))
+  .filter(item=>item&&(!item.category||item.category===category))
+  .map(item=>item.name||item.label||item.title).filter(Boolean);
+ return {roomFacilities:namesFor(roomIds,"room"),bathroomFacilities:namesFor(bathroomIds,"bathroom")};
+}
+async function openRoomDetails(){
  if(!selectedConfig||!selectedRoomType)return;
- const branch=selectedConfig;
- const room=selectedRoomType;
+ const branch=selectedConfig,room=selectedRoomType;
  const branchName=branch.branchName||branch.name||$("branch").selectedOptions[0]?.text||"Kostory";
  const roomName=room.name||$("room-type").selectedOptions[0]?.text||"Tipe Kamar";
- // Konfigurasi publik menyimpan daftar fasilitas sebagai objek {id, name}.
- // Baca field persis dari bookingPublicConfig, lalu sediakan fallback untuk data lama.
  const branchFacilities=firstValue([branch,branch.publicDetails,branch.facilities],["branchFacilities","kostFacilities","propertyFacilities","facilities","facilityList","sharedFacilities"]);
  const roomSize=firstValue([room,room.details,room.specification],["roomSize","size","roomArea","area","sizeDescription"])
-   || (room.lengthM && room.widthM ? `${room.lengthM} × ${room.widthM} m${room.areaM2 ? ` (${room.areaM2} m²)` : ""}` : null);
- const roomFacilities=firstValue([room,room.facilities,room.details],["roomFacilities","facilityList","facilities","amenities"]);
- const bathroomFacilities=firstValue([room,room.details,room.specification],["bathroomFacilities","bathFacilities","bathroom","bathroomAmenities"]);
+   || (room.lengthM&&room.widthM?`${room.lengthM} × ${room.widthM} m${room.areaM2?` (${room.areaM2} m²)`:""}`:null);
  const policies=firstValue([branch,branch.publicDetails,room,room.details],["policies","policy","kebijakan","houseRules","rules"]);
  $("room-detail-title").textContent=roomName;
  $("room-detail-branch").textContent=branchName;
  $("room-detail-content").innerHTML=
   detailSection("Fasilitas Kost","⌂",branchFacilities)+
   detailSection("Ukuran Kamar","▦",roomSize)+
-  detailSection("Fasilitas Kamar","✦",roomFacilities)+
-  detailSection("Fasilitas KM","♨",bathroomFacilities)+
+  detailSection("Fasilitas Kamar","✦","Memuat...")+
+  detailSection("Fasilitas KM","♨","Memuat...")+
   detailSection("Kebijakan","✓",policies);
- const message=`Halo Admin,\n\nSaya tertarik dengan tipe ${roomName} di ${branchName.toUpperCase()}, mohon informasi lebih lanjut.`;
- $("room-detail-wa").href=`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`;
  $("room-detail-modal").hidden=false;
  document.body.classList.add("modal-open");
+ try{
+  const {roomFacilities,bathroomFacilities}=await resolveRoomTypeFacilities(room);
+  if(selectedRoomType!==room||$("room-detail-modal").hidden)return;
+  const sections=$("room-detail-content").querySelectorAll(".detail-section");
+  sections[2].outerHTML=detailSection("Fasilitas Kamar","✦",roomFacilities);
+  sections[3].outerHTML=detailSection("Fasilitas KM","♨",bathroomFacilities);
+ }catch(error){
+  console.error("Gagal memuat fasilitas tipe kamar:",error);
+  const sections=$("room-detail-content").querySelectorAll(".detail-section");
+  if(sections[2])sections[2].innerHTML='<div class="detail-section-title"><span>✦</span><h3>Fasilitas Kamar</h3></div><p class="detail-empty">Fasilitas belum dapat dimuat. Periksa izin baca globalFacilities.</p>';
+  if(sections[3])sections[3].innerHTML='<div class="detail-section-title"><span>♨</span><h3>Fasilitas KM</h3></div><p class="detail-empty">Fasilitas belum dapat dimuat. Periksa izin baca globalFacilities.</p>';
+ }
+ const message=`Halo Admin,\n\nSaya tertarik dengan tipe ${roomName} di ${branchName.toUpperCase()}, mohon informasi lebih lanjut.`;
+ $("room-detail-wa").href=`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`;
 }
 function closeRoomDetails(){
  $("room-detail-modal").hidden=true;
