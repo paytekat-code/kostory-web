@@ -172,12 +172,20 @@ async function publishBookingLocations() {
   if (!isOwner()) return;
 
   // Read internal master data as Owner; only curated fields are published.
-  const [typeSnap, roomSnap] = await Promise.all([
+  const [typeSnap, roomSnap, facilitySnap, policySnap] = await Promise.all([
     getDocs(collection(db, "roomTypes")),
-    getDocs(collection(db, "rooms"))
+    getDocs(collection(db, "rooms")),
+    getDocs(collection(db, "globalFacilities")),
+    getDocs(collection(db, "globalPolicies"))
   ]);
   const allTypes = typeSnap.docs.map(d => ({ id:d.id, ...d.data() }));
   const allRooms = roomSnap.docs.map(d => ({ id:d.id, ...d.data() }));
+  const allFacilities = facilitySnap.docs.map(d => ({ id:d.id, ...d.data() }));
+  const allPolicies = policySnap.docs.map(d => ({ id:d.id, ...d.data() }));
+  const facilityNames = (ids, category) => (Array.isArray(ids) ? ids : [])
+    .map(id => allFacilities.find(item => item.id === id && item.category === category && item.status === "active"))
+    .filter(Boolean)
+    .map(item => ({ id:item.id, name:item.name || "" }));
 
   const publicCol = collection(db, "bookingPublicLocations");
   const locationWrites = [];
@@ -222,6 +230,9 @@ async function publishBookingLocations() {
           electricityIncluded: !!t.electricityIncluded,
           roomFacilityIds: Array.isArray(t.roomFacilityIds) ? t.roomFacilityIds : [],
           bathroomFacilityIds: Array.isArray(t.bathroomFacilityIds) ? t.bathroomFacilityIds : [],
+          roomSize: `${Number(t.lengthM || 0)} × ${Number(t.widthM || 0)} m${Number(t.areaM2 || 0) ? ` (${Number(t.areaM2)} m²)` : ""}`,
+          roomFacilities: facilityNames(t.roomFacilityIds, "room"),
+          bathroomFacilities: facilityNames(t.bathroomFacilityIds, "bathroom"),
           rates: {
             daily: Number(t.rates?.daily || 0),
             weekly: Number(t.rates?.weekly || 0),
@@ -255,12 +266,12 @@ async function publishBookingLocations() {
       active: true,
       roomTypes: branchTypes,
       branchFacilities: (Array.isArray(branch.facilityIds) ? branch.facilityIds : [])
-        .map(id => globalBranchFacilities.find(item => item.id === id))
-        .filter(item => item && item.status === "active")
+        .map(id => allFacilities.find(item => item.id === id && item.category === "branch" && item.status === "active"))
+        .filter(Boolean)
         .map(item => ({ id:item.id, name:item.name || "" })),
       policies: (Array.isArray(branch.policyIds) ? branch.policyIds : [])
-        .map(id => globalPolicies.find(item => item.id === id))
-        .filter(item => item && item.status === "active")
+        .map(id => allPolicies.find(item => item.id === id && item.status === "active"))
+        .filter(Boolean)
         .map(item => ({ id:item.id, name:item.name || "" })),
       paymentAccount,
       publishedAt: serverTimestamp(),
