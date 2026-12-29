@@ -24,6 +24,8 @@ async function load(){
    branches=bs.docs.map(d=>({id:d.id,...d.data()}));roomTypes=ts.docs.map(d=>({id:d.id,...d.data()}));
   }
   render();
+  const requested=new URLSearchParams(location.search).get("occupancyId");
+  if(requested){const target=active.find(o=>o.id===requested);if(target)openTransfer(target);else $("list").insertAdjacentHTML("afterbegin",'<p class="feedback error">Occupancy dari profil tidak ditemukan atau tidak aktif.</p>');}
  }catch(e){console.error(e);$("list").textContent="Gagal memuat data: "+e.message}
 }
 function render(){
