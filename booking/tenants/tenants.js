@@ -15,7 +15,7 @@ async function load(){ $('notice').textContent='Memuat data penghuni...';try{
   admin()?getDocs(collection(db,'occupancies')):Promise.all(branchIds.map(id=>getDocs(query(collection(db,'occupancies'),where('branchId','==',id))))),
   admin()?getDocs(collection(db,'bookingRequests')):Promise.all(branchIds.map(id=>getDocs(query(collection(db,'bookingRequests'),where('stay.branchId','==',id))))),
   admin()?getDocs(collection(db,'roomTransfers')):Promise.all(branchIds.map(id=>getDocs(query(collection(db,'roomTransfers'),where('fromBranchId','==',id))))),
-  admin()?getDocs(query(collection(db,'tenantUpdateRequests'),where('status','==','pending'))):Promise.all(branchIds.map(id=>getDocs(query(collection(db,'tenantUpdateRequests'),where('branchId','==',id),where('status','==','pending'))))),
+  admin()?getDocs(query(collection(db,'tenantUpdateRequests'),where('status','==','pending'))):Promise.all(branchIds.map(id=>getDocs(query(collection(db,'tenantUpdateRequests'),where('branchId','==',id),where('status','==','pending')))))),
   admin()?getDocs(collection(db,'branches')):Promise.all(branchIds.map(id=>getDoc(doc(db,'branches',id))))
  ]);
  const flatten=x=>Array.isArray(x)?x.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))):x.docs.map(d=>({id:d.id,...d.data()}));
