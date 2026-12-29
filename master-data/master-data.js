@@ -182,10 +182,16 @@ async function publishBookingLocations() {
   const allRooms = roomSnap.docs.map(d => ({ id:d.id, ...d.data() }));
   const allFacilities = facilitySnap.docs.map(d => ({ id:d.id, ...d.data() }));
   const allPolicies = policySnap.docs.map(d => ({ id:d.id, ...d.data() }));
-  const facilityNames = (ids, category) => (Array.isArray(ids) ? ids : [])
-    .map(id => allFacilities.find(item => item.id === id && item.category === category && item.status === "active"))
-    .filter(Boolean)
-    .map(item => ({ id:item.id, name:item.name || "" }));
+  // Room types already store selected facility document IDs in
+  // roomFacilityIds / bathroomFacilityIds. Resolve those exact IDs directly.
+  // Do not filter by current catalog status/category here: a previously selected
+  // facility must remain visible on the public room detail even if its catalog
+  // entry is later deactivated or its category label is normalized.
+  const facilitiesById = new Map(allFacilities.map(item => [String(item.id), item]));
+  const facilityNames = (ids) => (Array.isArray(ids) ? ids : [])
+    .map(id => facilitiesById.get(String(id)))
+    .filter(item => item && String(item.name || "").trim())
+    .map(item => ({ id:item.id, name:String(item.name).trim() }));
 
   const publicCol = collection(db, "bookingPublicLocations");
   const locationWrites = [];
@@ -231,8 +237,8 @@ async function publishBookingLocations() {
           roomFacilityIds: Array.isArray(t.roomFacilityIds) ? t.roomFacilityIds : [],
           bathroomFacilityIds: Array.isArray(t.bathroomFacilityIds) ? t.bathroomFacilityIds : [],
           roomSize: `${Number(t.lengthM || 0)} × ${Number(t.widthM || 0)} m${Number(t.areaM2 || 0) ? ` (${Number(t.areaM2)} m²)` : ""}`,
-          roomFacilities: facilityNames(t.roomFacilityIds, "room"),
-          bathroomFacilities: facilityNames(t.bathroomFacilityIds, "bathroom"),
+          roomFacilities: facilityNames(t.roomFacilityIds),
+          bathroomFacilities: facilityNames(t.bathroomFacilityIds),
           rates: {
             daily: Number(t.rates?.daily || 0),
             weekly: Number(t.rates?.weekly || 0),
