@@ -7,7 +7,7 @@ const form = $("booking-form");
 const steps = [...document.querySelectorAll(".step")];
 let current=1, selectedConfig=null, selectedRoomType=null, selectedCity=null, availabilityCheckSequence=0;
 
-function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)===n;s.hidden=!on;s.classList.toggle("active",on)});$("step-label").textContent=`LANGKAH 0${n}`;$("step-title").textContent=["","Rencana Tinggal","Identitas Calon Penghuni","Kontak Keluarga","Persetujuan"][n];$("step-count").textContent=`${n} / 4`;$("progress").style.width=`${n*25}%`;$("back").hidden=n===1;$("next").hidden=n===4;$("submit").hidden=n!==4;$("error").textContent=""}
+function showStep(n){current=n;steps.forEach(s=>{const on=Number(s.dataset.step)===n;s.hidden=!on;s.classList.toggle("active",on)});$("step-label").textContent=`LANGKAH 0${n}`;$("step-title").textContent=["","Memilih Kamar Baru","Memperkenalkan Diri","Kontak Keluarga","Persetujuan"][n];$("step-count").textContent=`${n} / 4`;$("progress").style.width=`${n*25}%`;$("back").hidden=n===1;$("next").hidden=n===4;$("submit").hidden=n!==4;$("error").textContent=""}
 function validStep(){const active=steps[current-1];for(const el of active.querySelectorAll("input,select,textarea")){if(el.disabled||el.type==="checkbox"&&el.closest("[hidden]"))continue;if(!el.checkValidity()){el.reportValidity();return false}}return true}
 function rupiah(v){return Number(v||0).toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}
 function normalizePhone(v){let p=String(v||"").replace(/\D/g,"");if(p.startsWith("0"))p="62"+p.slice(1);return p}
@@ -42,12 +42,12 @@ $("city").addEventListener("change",()=>{
    branches.sort((a,b)=>(a.branchName||"").localeCompare(b.branchName||"","id"))
    .map(c=>`<option value="${escHtml(c.branchId)}">${escHtml(c.branchName)}</option>`).join("");
  $("room-type").disabled=true;$("room-type").innerHTML='<option value="">Pilih cabang terlebih dahulu</option>';
- selectedConfig=null;selectedRoomType=null;$("rate-preview").textContent="Pilih cabang dan tipe kamar untuk melihat harga serta ketersediaan.";
+ selectedConfig=null;selectedRoomType=null;$("rate-preview").textContent="Pilih cabang dan tipe kamar untuk melihat harga serta ketersediaan.";$("room-detail-open").hidden=true;
 
 });
 $("branch").addEventListener("change",async()=>{
  const branchId=$("branch").value;
- selectedConfig=null;selectedRoomType=null;
+ selectedConfig=null;selectedRoomType=null;$("room-detail-open").hidden=true;
  $("room-type").disabled=true;$("room-type").innerHTML='<option value="">Memuat tipe kamar...</option>';
  if(!branchId)return;
  try{
@@ -71,7 +71,8 @@ $("branch").addEventListener("change",async()=>{
 });
 async function updateRoomPreview(){
  selectedRoomType=(selectedConfig?.roomTypes||[]).find(t=>t.roomTypeId===$("room-type").value)||null;
- if(!selectedRoomType){$("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";return}
+ if(!selectedRoomType){$("rate-preview").textContent="Pilih tipe kamar untuk melihat harga dan ketersediaan.";$("room-detail-open").hidden=true;return}
+ $("room-detail-open").hidden=false;
  const checkSequence=++availabilityCheckSequence;
  const duration=$("duration").value,rate=selectedRoomType.rates?.[duration],rateText=rate==null?"Tarif untuk durasi ini belum tersedia.":`Harga ${$("duration").selectedOptions[0]?.text||duration}: ${rupiah(rate)}`;
  const checkIn=document.querySelector('[name="checkIn"]')?.value;
@@ -92,6 +93,54 @@ async function updateRoomPreview(){
 function toDate(value){const d=new Date(`${value}T00:00:00`);return Number.isNaN(d.getTime())?null:d}
 function addDurationPublic(value,duration){const d=toDate(value);if(!d)return null;if(duration==="daily")d.setDate(d.getDate()+1);else if(duration==="weekly")d.setDate(d.getDate()+7);else if(duration==="monthly")d.setMonth(d.getMonth()+1);else if(duration==="yearly")d.setFullYear(d.getFullYear()+1);else return null;return d}
 function isOverlapping(block,start,end){const bs=toDate(block.startDate);if(!bs||bs>=end)return false;if(block.blocksUntilReleased)return true;const be=toDate(block.endDate);return !be||be>start}
+
+function firstValue(objects, keys){
+ for(const obj of objects){if(!obj||typeof obj!=="object")continue;for(const key of keys){const value=obj[key];if(value!==undefined&&value!==null&&value!==""&&!(Array.isArray(value)&&!value.length))return value;}}
+ return null;
+}
+function asItems(value){
+ if(value==null)return [];
+ if(Array.isArray(value))return value.map(x=>typeof x==="string"?x:(x?.name||x?.label||x?.title||"")).filter(Boolean);
+ if(typeof value==="string")return value.split(/\r?\n|[,;•]/).map(x=>x.trim()).filter(Boolean);
+ if(typeof value==="object")return Object.values(value).filter(v=>typeof v==="string"&&v.trim());
+ return [String(value)];
+}
+function detailSection(title,icon,items){
+ const list=asItems(items);
+ return `<article class="detail-section"><div class="detail-section-title"><span>${icon}</span><h3>${title}</h3></div>${list.length?`<ul>${list.map(x=>`<li>${escHtml(x)}</li>`).join("")}</ul>`:'<p class="detail-empty">Informasi belum tersedia.</p>'}</article>`;
+}
+function openRoomDetails(){
+ if(!selectedConfig||!selectedRoomType)return;
+ const branch=selectedConfig;
+ const room=selectedRoomType;
+ const branchName=branch.branchName||branch.name||$("branch").selectedOptions[0]?.text||"Kostory";
+ const roomName=room.name||$("room-type").selectedOptions[0]?.text||"Tipe Kamar";
+ const branchFacilities=firstValue([branch,branch.facilities,branch.publicDetails],["kostFacilities","propertyFacilities","facilities","facilityList","sharedFacilities"]);
+ const roomSize=firstValue([room,room.details,room.specification],["roomSize","size","roomArea","area","sizeDescription"]);
+ const roomFacilities=firstValue([room,room.facilities,room.details],["roomFacilities","facilityList","facilities","amenities"]);
+ const bathroomFacilities=firstValue([room,room.details,room.specification],["bathroomFacilities","bathFacilities","bathroom","bathroomAmenities"]);
+ const policies=firstValue([branch,room,branch.publicDetails,room.details],["policies","policy","kebijakan","houseRules","rules"]);
+ $("room-detail-title").textContent=roomName;
+ $("room-detail-branch").textContent=branchName;
+ $("room-detail-content").innerHTML=
+  detailSection("Fasilitas Kost","⌂",branchFacilities)+
+  detailSection("Ukuran Kamar","▦",roomSize)+
+  detailSection("Fasilitas Kamar","✦",roomFacilities)+
+  detailSection("Fasilitas KM","♨",bathroomFacilities)+
+  detailSection("Kebijakan","✓",policies);
+ const message=`Halo Admin,\n\nSaya tertarik dengan tipe ${roomName} di ${branchName.toUpperCase()}, mohon informasi lebih lanjut.`;
+ $("room-detail-wa").href=`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`;
+ $("room-detail-modal").hidden=false;
+ document.body.classList.add("modal-open");
+}
+function closeRoomDetails(){
+ $("room-detail-modal").hidden=true;
+ document.body.classList.remove("modal-open");
+}
+$("room-detail-open").addEventListener("click",openRoomDetails);
+$("room-detail-modal").querySelectorAll("[data-detail-close]").forEach(el=>el.addEventListener("click",closeRoomDetails));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("room-detail-modal").hidden)closeRoomDetails();});
+
 $("room-type").addEventListener("change",updateRoomPreview);
 $("duration").addEventListener("change",updateRoomPreview);
 document.querySelector('[name="checkIn"]')?.addEventListener("change",updateRoomPreview);
