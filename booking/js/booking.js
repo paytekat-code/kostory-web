@@ -115,11 +115,14 @@ function openRoomDetails(){
  const room=selectedRoomType;
  const branchName=branch.branchName||branch.name||$("branch").selectedOptions[0]?.text||"Kostory";
  const roomName=room.name||$("room-type").selectedOptions[0]?.text||"Tipe Kamar";
- const branchFacilities=firstValue([branch,branch.facilities,branch.publicDetails],["kostFacilities","propertyFacilities","facilities","facilityList","sharedFacilities"]);
- const roomSize=firstValue([room,room.details,room.specification],["roomSize","size","roomArea","area","sizeDescription"]);
+ // Konfigurasi publik menyimpan daftar fasilitas sebagai objek {id, name}.
+ // Baca field persis dari bookingPublicConfig, lalu sediakan fallback untuk data lama.
+ const branchFacilities=firstValue([branch,branch.publicDetails,branch.facilities],["branchFacilities","kostFacilities","propertyFacilities","facilities","facilityList","sharedFacilities"]);
+ const roomSize=firstValue([room,room.details,room.specification],["roomSize","size","roomArea","area","sizeDescription"])
+   || (room.lengthM && room.widthM ? `${room.lengthM} × ${room.widthM} m${room.areaM2 ? ` (${room.areaM2} m²)` : ""}` : null);
  const roomFacilities=firstValue([room,room.facilities,room.details],["roomFacilities","facilityList","facilities","amenities"]);
  const bathroomFacilities=firstValue([room,room.details,room.specification],["bathroomFacilities","bathFacilities","bathroom","bathroomAmenities"]);
- const policies=firstValue([branch,room,branch.publicDetails,room.details],["policies","policy","kebijakan","houseRules","rules"]);
+ const policies=firstValue([branch,branch.publicDetails,room,room.details],["policies","policy","kebijakan","houseRules","rules"]);
  $("room-detail-title").textContent=roomName;
  $("room-detail-branch").textContent=branchName;
  $("room-detail-content").innerHTML=
