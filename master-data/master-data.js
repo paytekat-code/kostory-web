@@ -42,17 +42,35 @@ async function loadCities() {
   fillCityOptions();
 }
 async function loadBranchCatalogs() {
-  const [facilitySnap, policySnap] = await Promise.all([
-    getDocs(query(collection(db, "globalFacilities"), where("category", "==", "branch"))),
-    getDocs(collection(db, "globalPolicies"))
-  ]);
-  globalBranchFacilities = facilitySnap.docs
-    .map(d => ({ id:d.id, ...d.data() }))
-    .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
-  globalPolicies = policySnap.docs
-    .map(d => ({ id:d.id, ...d.data() }))
-    .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
+  const facilityHost = $("branchFacilities");
+  const policyHost = $("branchPolicies");
+  if (facilityHost) facilityHost.innerHTML = '<p class="empty">Memuat katalog fasilitas...</p>';
+  if (policyHost) policyHost.innerHTML = '<p class="empty">Memuat katalog kebijakan...</p>';
+
+  try {
+    // Samakan pola pembacaan dengan halaman Master Fasilitas dan Master Ketentuan:
+    // baca koleksi, lalu filter kategori di sisi klien agar tidak bergantung
+    // pada query terfilter yang mungkin ditolak oleh Firestore Rules.
+    const [facilitySnap, policySnap] = await Promise.all([
+      getDocs(collection(db, "globalFacilities")),
+      getDocs(collection(db, "globalPolicies"))
+    ]);
+    globalBranchFacilities = facilitySnap.docs
+      .map(d => ({ id:d.id, ...d.data() }))
+      .filter(item => item.category === "branch")
+      .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
+    globalPolicies = policySnap.docs
+      .map(d => ({ id:d.id, ...d.data() }))
+      .sort((a,b) => (a.name || "").localeCompare(b.name || "", "id"));
+    renderBranchChoices();
+  } catch (error) {
+    console.error("Gagal memuat katalog fasilitas/kebijakan cabang:", error);
+    if (facilityHost) facilityHost.innerHTML = '<p class="empty error-text">Katalog fasilitas gagal dimuat. Periksa koneksi dan Firestore Rules.</p>';
+    if (policyHost) policyHost.innerHTML = '<p class="empty error-text">Katalog kebijakan gagal dimuat. Periksa koneksi dan Firestore Rules.</p>';
+    throw error;
+  }
 }
+
 function renderBranchChoices() {
   const facilityHost = $("branchFacilities");
   const policyHost = $("branchPolicies");
