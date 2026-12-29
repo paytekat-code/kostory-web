@@ -27,3 +27,105 @@ label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#45535a}
 input,select,textarea{width:100%;border:1px solid #d8dfdf;border-radius:8px;padding:11px 12px;font:400 14px inherit;color:#202d36;background:#fff}
 textarea{resize:vertical}.choice-fieldset{min-width:0;margin:0;border:1px solid #e2e8e6;border-radius:10px;padding:13px 14px 14px}.choice-fieldset legend{padding:0 5px;font-size:13px;font-weight:800;color:#34434a}.field-hint{margin:0 0 11px;color:#7b878b;font-size:12px;line-height:1.5}.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.choice-item{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid #edf0ef;border-radius:8px;background:#fbfcfb;font-size:13px;font-weight:500;color:#34434a;cursor:pointer}.choice-item input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#246b58}.choice-item-inactive{opacity:.7;background:#f5f6f5}.choice-item small{display:block;color:#8a9295;font-size:10px;font-weight:500;margin-top:2px}.choice-item span{overflow-wrap:anywhere}.choice-grid .empty{grid-column:1/-1;padding:12px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
 @media(max-width:650px){.choice-grid{grid-template-columns:1fr}.dialog form{padding:18px}.topbar{padding:12px 16px}.user-label{display:none}.container{margin:22px auto;padding:0 13px 36px}.page-heading,.section-heading{align-items:flex-start;flex-direction:column}.page-heading h1{font-size:25px}.panel{padding:16px}.section-heading .button{width:100%}}
+
+/* BUILD 05 — polished branch facility and policy checklist */
+#branchDialog .choice-fieldset{
+  border:1px solid #e3eae6;
+  border-radius:13px;
+  padding:14px 15px 16px;
+  background:linear-gradient(180deg,#fff 0%,#fbfcfb 100%);
+}
+#branchDialog .choice-fieldset legend{
+  padding:0 7px;
+  color:#263a35;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:.01em;
+}
+#branchDialog .field-hint{
+  margin:0 0 13px;
+  color:#7b8782;
+  font-size:12px;
+  line-height:1.5;
+}
+#branchDialog .choice-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+  align-items:stretch;
+}
+#branchDialog .choice-grid .choice-item{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:10px !important;
+  width:100%;
+  min-height:46px;
+  margin:0;
+  padding:10px 12px;
+  border:1px solid #e7ece9;
+  border-radius:10px;
+  background:#fff;
+  color:#34443e;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.35;
+  text-align:left;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+#branchDialog .choice-grid .choice-item:hover{
+  border-color:#a8c9b8;
+  background:#f7fbf8;
+}
+#branchDialog .choice-grid .choice-item:has(input:checked){
+  border-color:#75a98b;
+  background:#edf6f0;
+  box-shadow:inset 0 0 0 1px rgba(57,119,83,.08);
+  color:#245b3d;
+}
+#branchDialog .choice-grid .choice-item input[type="checkbox"]{
+  appearance:auto;
+  -webkit-appearance:checkbox;
+  display:block;
+  width:17px !important;
+  min-width:17px;
+  height:17px !important;
+  flex:0 0 17px !important;
+  margin:0 !important;
+  padding:0 !important;
+  accent-color:#347653;
+  cursor:pointer;
+}
+#branchDialog .choice-grid .choice-item span{
+  display:block;
+  min-width:0;
+  flex:1 1 auto;
+  overflow-wrap:anywhere;
+}
+#branchDialog .choice-grid .choice-item small{
+  display:block;
+  margin-top:3px;
+  color:#89948e;
+  font-size:10px;
+  font-weight:500;
+}
+#branchDialog .choice-grid .choice-item-inactive{
+  opacity:.65;
+  background:#f4f5f4;
+  cursor:not-allowed;
+}
+#branchDialog .choice-grid .empty{
+  grid-column:1/-1;
+  margin:0;
+  padding:16px;
+  border:1px dashed #dce5df;
+  border-radius:10px;
+  background:#fafcfb;
+}
+@media(max-width:650px){
+  #branchDialog .choice-grid{grid-template-columns:1fr;gap:7px}
+  #branchDialog .choice-grid .choice-item{min-height:44px;padding:10px 11px}
+  #branchDialog .choice-fieldset{padding:12px 12px 14px}
+}
