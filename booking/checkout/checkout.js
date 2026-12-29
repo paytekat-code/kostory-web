@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { auth, db } from "../../firebase/firebase-config.js";
 const $=id=>document.getElementById(id);
 let profile=null,occupancies=[],selected=null,lastResult=null,roomHistory=[];
@@ -16,6 +16,8 @@ async function load(){
   }else snaps=[await getDocs(query(collection(db,"occupancies"),where("status","==","active")))];
   occupancies=snaps.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()}))).filter(o=>o.status==="active").sort((a,b)=>String(a.tenantName||"").localeCompare(String(b.tenantName||"")));
   render();
+  const requested=new URLSearchParams(location.search).get("occupancyId");
+  if(requested){const target=occupancies.find(o=>o.id===requested);if(target)openCheckout(target);else $("list").insertAdjacentHTML("afterbegin",'<p class="feedback error">Occupancy dari profil tidak ditemukan atau tidak aktif.</p>');}
  }catch(e){console.error(e);$("list").textContent="Gagal memuat data: "+e.message}
 }
 function render(){
@@ -109,7 +111,7 @@ async function completeCheckout(ev){
  ev.preventDefault();if(!selected)return;
  const v={checkoutDate:$("checkout-date").value,finalMeter:Number($("final-meter").value),rate:Number($("electricity-rate").value),deposit:Number($("deposit-amount").value),damage:Number($("damage-deduction").value||0),other:Number($("other-deduction").value||0),notes:$("condition-notes").value.trim(),otherNote:$("other-note").value.trim(),checklist:readChecklist()};
  const error=validate(v);if(error){$("form-feedback").textContent=error;$("form-feedback").className="feedback error";return}
- const c=calc(),occRef=doc(db,"occupancies",selected.id),bookingRef=selected.bookingId?doc(db,"bookingRequests",selected.bookingId):null,publicAvailabilityRef=selected.roomId?doc(db,"bookingPublicAvailability",`${selected.roomId}__${selected.bookingId||selected.id}`):null;
+ const c=calc(),occRef=doc(db,"occupancies",selected.id),bookingRef=selected.bookingId?doc(db,"bookingRequests",selected.bookingId):null;
  if(!confirm(`Selesaikan Check-out ${selected.tenantName||""} dari kamar ${selected.roomNumber||""}?\nEstimasi refund: ${money(c.refund)}\nTotal potongan: ${money(c.total)}`))return;
  $("complete").disabled=true;$("form-feedback").textContent="Menyimpan proses Check-out...";
  try{
@@ -121,11 +123,9 @@ async function completeCheckout(ev){
    let bookingSnap=null;if(bookingRef)bookingSnap=await tx.get(bookingRef);
    tx.update(occRef,{status:"checked_out",checkOutDate:v.checkoutDate,checkout:checkoutData,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
    if(bookingRef&&bookingSnap?.exists())tx.update(bookingRef,{bookingStatus:"checked_out",checkOut:{...checkoutData},updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
-   // Lepaskan blokir kamar dalam commit yang sama dengan penutupan occupancy.
-   // Dengan demikian, tidak ada jeda ketika occupancy sudah ditutup tetapi
-   // bookingPublicAvailability masih menahan kamar akibat kegagalan delete terpisah.
-   if(publicAvailabilityRef)tx.delete(publicAvailabilityRef);
   });
+  const publicId=`${selected.roomId}__${selected.bookingId||selected.id}`;
+  try{await deleteDoc(doc(db,"bookingPublicAvailability",publicId))}catch(e){console.warn("Dokumen ketersediaan publik belum terhapus; periksa Rules/ID.",e)}
   lastResult={...v,...c,tenantName:selected.tenantName||"",tenantPhone:selected.tenantPhone||"",branchName:selected.branchName||selected.branchId||"",roomNumber:selected.roomNumber||"",bookingId:selected.bookingId||"",occupancyId:selected.id};
   $("checkout-dialog").close();$("result-message").textContent=`Check-out ${lastResult.tenantName} berhasil dicatat. Occupancy ditutup. Estimasi refund ${money(c.refund)}; total potongan ${money(c.total)}.`;$("result-dialog").showModal();
   occupancies=occupancies.filter(o=>o.id!==selected.id);selected=null;render();
