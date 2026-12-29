@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173f35"><title>Booking Online | Kostory</title><link rel="stylesheet" href="css/booking.css?v=availability-v1"></head>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173f35"><title>Booking Online | Kostory</title><link rel="stylesheet" href="css/booking.css?v=detail-v1"></head>
 <body><header><a class="brand" href="/">KOSTORY</a><span>ONLINE BOOKING</span></header><main><section class="intro"><small>WHEN STORIES FIND A HOME</small><h1>Temukan tempat<br>pulang berikutnya.</h1><p>Lengkapi formulir untuk mengajukan booking kamar di Kostory.</p></section>
-<section class="panel"><div class="stephead"><div><small id="step-label">LANGKAH 01</small><h2 id="step-title">Identitas</h2></div><b id="step-count">1 / 4</b></div><div class="progress"><i id="progress"></i></div>
+<section class="panel"><div class="stephead"><div><small id="step-label">LANGKAH 01</small><h2 id="step-title">Memilih Kamar Baru</h2></div><b id="step-count">1 / 4</b></div><div class="progress"><i id="progress"></i></div>
 <form id="booking-form">
 <section class="step active" data-step="1">
 <label>Rencana tanggal check-in *<input name="checkIn" type="date" required></label>
@@ -10,6 +10,7 @@
 <label>Pilih Kostory / Cabang *<select name="branchId" id="branch" required disabled><option value="">Pilih kota terlebih dahulu</option></select></label>
 <label>Pilih tipe kamar *<select name="roomTypeId" id="room-type" required disabled><option value="">Pilih cabang terlebih dahulu</option></select></label>
 <div class="rate" id="rate-preview">Harga dan ketersediaan kamar akan ditampilkan setelah tipe kamar dipilih.</div>
+<button type="button" id="room-detail-open" class="detail-link" hidden>› Detail</button>
 
 </section>
 <section class="step" data-step="2" hidden>
@@ -99,4 +100,13 @@
 </article>
 <div class="notice">Setelah pengajuan berhasil disimpan, WhatsApp akan terbuka untuk mengirim konfirmasi kepada Admin Kostory.</div>
 </section>
-<p class="error" id="error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="back" hidden>Kembali</button><button type="button" id="next">Lanjutkan →</button><button type="submit" id="submit" class="whatsapp-button" hidden>Pengajuan Booking via WhatsApp</button></div></form></section></main><footer>© <span id="year"></span> Kostory · When Stories Find a Home</footer><script type="module" src="js/booking.js?v=availability-v1"></script></body></html>
+<p class="error" id="error" role="alert"></p><div class="actions"><button type="button" class="secondary" id="back" hidden>Kembali</button><button type="button" id="next">Lanjutkan →</button><button type="submit" id="submit" class="whatsapp-button" hidden>Pengajuan Booking via WhatsApp</button></div></form></section></main>
+<div class="detail-modal" id="room-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="room-detail-title">
+ <div class="detail-backdrop" data-detail-close></div>
+ <section class="detail-dialog">
+  <header class="detail-header"><div><small>INFORMASI KAMAR</small><h2 id="room-detail-title">Detail Kamar</h2><p id="room-detail-branch"></p></div><button type="button" class="detail-close" data-detail-close aria-label="Tutup">×</button></header>
+  <div id="room-detail-content" class="detail-content"></div>
+  <a id="room-detail-wa" class="detail-wa" target="_blank" rel="noopener">Info lebih lanjut via WhatsApp</a>
+ </section>
+</div>
+<footer>© <span id="year"></span> Kostory · When Stories Find a Home</footer><script type="module" src="js/booking.js?v=detail-v1"></script></body></html>
