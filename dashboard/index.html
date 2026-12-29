@@ -9,6 +9,86 @@
 
 @media(max-width:1100px){.branch-body{grid-template-columns:1fr}.global-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.sidebar{transform:translateX(-100%);width:260px}.sidebar.open{transform:translateX(0)}.backdrop.show{display:block;position:fixed;inset:0;background:#10182080;z-index:4}.main{margin-left:0}.menu-btn{display:block}.topbar{padding:0 15px;height:60px}.content{padding:19px 13px 32px}.welcome{align-items:stretch;flex-direction:column}.branch-filter{width:100%;max-width:none}.welcome h2{font-size:21px}.user{display:none}.global-summary{gap:8px}.card{padding:12px}.stat-value{font-size:24px}.branch-head{padding:14px}.branch-stats{padding:10px 12px 2px;gap:7px}.mini-stat{padding:10px}.mini-stat strong{font-size:19px}.branch-body{padding:10px 12px 13px}.activity-grid{grid-template-columns:1fr;padding:0 12px 13px}.branch-city{white-space:normal;text-align:right}}
+
+/* Mobile profile dialog refinement */
+@media (max-width:700px){
+  .profile-dialog{
+    width:calc(100vw - 20px);
+    max-width:520px;
+    max-height:calc(100dvh - 24px);
+    margin:auto;
+    border-radius:18px;
+  }
+  .profile-head{
+    padding:16px 17px 14px;
+    align-items:center;
+    gap:12px;
+  }
+  .profile-head h2{font-size:21px;line-height:1.2}
+  .profile-head button,
+  .profile-head .close,
+  .profile-head [data-close]{
+    min-width:76px;min-height:44px;padding:10px 14px;
+    border-radius:11px;font-size:14px;font-weight:650;
+    flex-shrink:0;
+  }
+  .profile-body{
+    padding:13px 13px 17px;
+    max-height:calc(100dvh - 104px);
+    overscroll-behavior:contain;
+  }
+  .profile-panel{
+    padding:13px 13px 12px;
+    border-radius:14px;
+    margin-bottom:11px;
+  }
+  .profile-panel h3{font-size:15px;margin-bottom:9px}
+  .profile-kv{
+    grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);
+    gap:8px;
+    padding:9px 0;
+    font-size:12.5px;
+    line-height:1.4;
+    align-items:start;
+  }
+  .profile-kv span{overflow-wrap:anywhere}
+  .profile-kv b{min-width:0;overflow-wrap:anywhere;word-break:normal}
+  .profile-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-top:14px;
+  }
+  .profile-actions button{
+    width:100%;
+    min-height:46px;
+    padding:10px 9px;
+    border-radius:11px;
+    font-size:13px;
+    line-height:1.25;
+    text-align:center;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .profile-actions button:last-child{grid-column:1 / -1}
+  .extend-dialog{
+    width:calc(100vw - 28px);
+    max-width:440px;
+    max-height:calc(100dvh - 28px);
+    padding:19px 17px;
+    border-radius:16px;
+    overflow:auto;
+  }
+  .extend-dialog .actions{display:grid;grid-template-columns:1fr 1fr}
+  .extend-dialog .actions button{min-height:44px;border-radius:10px;font-weight:600}
+}
+@media(max-width:380px){
+  .profile-kv{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);font-size:12px;gap:6px}
+  .profile-actions{grid-template-columns:1fr}
+  .profile-actions button:last-child{grid-column:auto}
+}
+
 </style></head><body>
 <div class="shell"><aside class="sidebar" id="sidebar"><div class="brand">KOSTORY PMS<small>PROPERTY MANAGEMENT SYSTEM</small></div><nav class="nav">
 <div class="nav-label">MENU UTAMA</div><a class="active" href="/dashboard/"><span class="ico">▦</span>Dashboard</a><a href="/booking/admin/"><span class="ico">▣</span>Booking Online & Check-in</a><a href="/booking/checkout/"><span class="ico">↗</span>Check-out</a><a href="/booking/tenants/"><span class="ico">♙</span>Manajemen Penghuni</a><a href="/booking/transfer/"><span class="ico">⇄</span>Transfer Kamar</a>
